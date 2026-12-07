@@ -2,7 +2,7 @@ import { Vector3 } from 'three';
 
 export const DEG = Math.PI / 180;
 export const RAD = 180 / Math.PI;
-/** Source / Apex style units: 1 unit = 1 inch. */
+/** Source-engine units, the scale the movement research is measured in: 1 unit = 1 inch. */
 export const UNIT = 0.0254;
 export const toUnits = (m: number) => m / UNIT;
 export const fromUnits = (u: number) => u * UNIT;

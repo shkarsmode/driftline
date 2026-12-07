@@ -7,7 +7,7 @@ import { labelSprite } from '../render/levelMeshes';
 import { loadGun } from '../render/gunAssets';
 import { Viewmodel } from '../render/viewmodel';
 import { WeaponFx } from '../render/weaponFx';
-import { SHIELD_TIERS } from '../sim/combat/health';
+import { type DamageResult, SHIELD_TIERS } from '../sim/combat/health';
 import type { HitTarget } from '../sim/combat/hitbox';
 import type { Mover } from '../sim/movement/mover';
 import { DEFAULT_MOVE } from '../sim/movement/params';
@@ -73,6 +73,11 @@ export class PlayerCombat {
   private prevForceFire = false;
   /** Shots fired and hits landed, for the dev overlay. */
   stats = { shots: 0, hits: 0, heads: 0, damage: 0 };
+  /** Called for every shot the player fires (the match hears it). */
+  onShot?: (eye: Vector3, dir: Vector3, w: WeaponInstance) => void;
+
+  /** False in a match: the match owns the shared projectiles and resolves their hits. */
+  readonly ownsProjectiles: boolean;
 
   constructor(
     readonly phys: PhysicsWorld,
@@ -81,8 +86,10 @@ export class PlayerCombat {
     readonly look: PlayerInput,
     hudRoot: HTMLElement,
     crosshair: HTMLElement,
+    projectiles?: Projectiles,
   ) {
-    this.projectiles = new Projectiles(phys);
+    this.projectiles = projectiles ?? new Projectiles(phys);
+    this.ownsProjectiles = !projectiles;
     this.viewmodel = new Viewmodel(scene.environment);
     scene.add(this.fx.root, this.rackRoot);
     this.hud = new WeaponHud(hudRoot, crosshair);
@@ -169,6 +176,7 @@ export class PlayerCombat {
         const mz = this.mainCam ? this.viewmodel.muzzleWorld(this.mainCam, this.muzzle) : null;
         this.fx.shot(p, mz ? this.muzzle : null, this.eye);
         this.stats.shots++;
+        this.onShot?.(this.eye, dir, w);
       },
     );
     this.forceReload = false;
@@ -185,35 +193,25 @@ export class PlayerCombat {
       this.look.zoomSensScale = lerp(1, ratio * settings.adsMultiplier, wc.ads);
     } else this.look.zoomSensScale = 1;
 
-    // Targets and bullets.
-    for (const d of this.dummies) d.tick(dt, now);
-    this.projectiles.tick(dt, this.targets);
-    this.projectiles.spawned.length = 0;
-    for (const h of this.projectiles.events) {
-      const dir = this.tmp.copy(h.projectile.vel).normalize();
-      if (h.kind === 'world') {
-        this.fx.impact(h.point, h.normal, h.surface, dir, h.projectile.def.cls === 'sniper');
-        continue;
+    // Targets and bullets (in a match the match does this for everyone's bullets).
+    if (this.ownsProjectiles) {
+      for (const d of this.dummies) d.tick(dt, now);
+      this.projectiles.tick(dt, this.targets);
+      this.projectiles.spawned.length = 0;
+      for (const h of this.projectiles.events) {
+        const dir = this.tmp.copy(h.projectile.vel).normalize();
+        if (h.kind === 'world') {
+          this.fx.impact(h.point, h.normal, h.surface, dir, h.projectile.def.cls === 'sniper');
+          continue;
+        }
+        const dummy = this.dummies.find((d) => d === h.target);
+        if (!dummy) continue;
+        const res = dummy.health.damage(h.damage);
+        dummy.onDamage(now);
+        this.showHit(dummy.id, res, h.point, dir, h.zone === 'head');
       }
-      const dummy = this.dummies.find((d) => d === h.target);
-      if (!dummy) continue;
-      const res = dummy.health.damage(h.damage);
-      dummy.onDamage(now);
-      const dealt = res.shield + res.health;
-      const head = h.zone === 'head';
-      this.stats.hits++;
-      if (head) this.stats.heads++;
-      this.stats.damage += dealt;
-      const color = damageColor(res.tier, res.shield > 0);
-      this.hud.damage(dummy.id, dealt, h.point, color, head);
-      this.hud.hit(res.killed ? 'kill' : head ? 'head' : 'body');
-      this.fx.hitTarget(h.point, dir, new Color(res.shield > 0 ? SHIELD_TIERS[res.tier].color : '#ff9a4d'), head);
-      if (res.killed) sfx.play('kill', { gain: 0.9 });
-      else if (res.broke) sfx.play('shieldBreak', { gain: 0.9 });
-      else if (head) sfx.play('hitHead', { gain: 0.7 });
-      else sfx.play(res.shield > 0 ? 'hitShield' : 'hitBody', { gain: 0.6 });
+      this.projectiles.events.length = 0;
     }
-    this.projectiles.events.length = 0;
     // Scheduled reload sounds.
     for (let i = this.pending.length - 1; i >= 0; i--) {
       const p = this.pending[i];
@@ -227,6 +225,27 @@ export class PlayerCombat {
       }
     }
     return usedUse;
+  }
+
+  /** Feedback for a hit the player landed: damage number, hit marker, sparks and the hit sound. */
+  showHit(targetId: number, res: DamageResult, point: Vector3, dir: Vector3, head: boolean, kdShield = false) {
+    const dealt = res.shield + res.health;
+    this.stats.hits++;
+    if (head) this.stats.heads++;
+    this.stats.damage += dealt;
+    const color = kdShield ? '#9fb3c8' : damageColor(res.tier, res.shield > 0);
+    this.hud.damage(targetId, dealt, point, color, head);
+    this.hud.hit(res.killed ? 'kill' : head ? 'head' : 'body');
+    this.fx.hitTarget(
+      point,
+      dir,
+      new Color(kdShield ? '#9fb3c8' : res.shield > 0 ? SHIELD_TIERS[res.tier].color : '#ff9a4d'),
+      head,
+    );
+    if (res.killed) sfx.play('kill', { gain: 0.9 });
+    else if (res.broke) sfx.play('shieldBreak', { gain: 0.9 });
+    else if (head) sfx.play('hitHead', { gain: 0.7 });
+    else sfx.play(res.shield > 0 || kdShield ? 'hitShield' : 'hitBody', { gain: 0.6 });
   }
 
   private onWeaponEvent(e: WeaponEvent, now: number) {

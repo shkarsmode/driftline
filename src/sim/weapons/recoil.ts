@@ -17,7 +17,7 @@ export function rng(seed = 1): () => number {
  * View kick. Every shot moves the aim by the weapon's pattern (or its single-shot kick):
  * the hard share turns the view for good, the soft share goes into a spring "punch" that
  * the aim and camera both follow and that recovers toward zero once firing stops
- * [estimate: the Respawn soft / hard split read as Source punch vs view angles].
+ * [estimate: a soft / hard split, read as Source punch vs view angles].
  * Angles are radians; pitch up and yaw left are positive.
  */
 export class Recoil {

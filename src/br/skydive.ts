@@ -90,7 +90,8 @@ export class Skydive implements ExternalControl {
     m.resetFall();
     this.stall = y0 - m.pos.y < fall * dt * 0.2 ? this.stall + dt : 0;
     // Touchdown: a short probe under the feet finds walkable ground, the sea, or the diver
-    // has stopped coming down (wedged on a steep roof or a ledge).
+    // has stopped coming down (wedged on a steep roof or a ledge). Down a cliff face the jets
+    // keep the descent slow (gravity would slide a soldier off it into the sea).
     this.probe.copy(m.pos).setY(m.pos.y + 0.1);
     const ground = m.phys.raycast(this.probe, DOWN, 0.25, groups(0xffff, G_WORLD));
     if ((ground && ground.normal.y > 0.6) || m.pos.y < SEA + 0.2 || this.stall > 0.3) {

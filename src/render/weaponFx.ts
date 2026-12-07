@@ -263,7 +263,8 @@ export class WeaponFx {
   }
 
   /** Bullet impact on the level. */
-  impact(point: Vector3, normal: Vector3, surface: SurfaceType, dir: Vector3, big = false) {
+  /** Sparks, and on a solid surface a dust puff and a bullet hole (an energy barrier gets sparks only). */
+  impact(point: Vector3, normal: Vector3, surface: SurfaceType, dir: Vector3, big = false, solid = true) {
     const metal = surface === 'metal';
     const n = metal ? 9 : 5;
     for (let i = 0; i < n; i++) {
@@ -284,6 +285,7 @@ export class WeaponFx {
         gravity: 9.8,
       });
     }
+    if (!solid) return;
     this.puff(point, normal, SURFACE_DUST[surface] ?? 0xb0aba2, big ? 0.55 : 0.32);
     this.decal(point, normal, big ? 0.075 : 0.05);
   }

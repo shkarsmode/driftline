@@ -2,8 +2,8 @@ import { Vector3 } from 'three';
 
 /**
  * The dropship: a straight pass over the island at a fixed height, on a random heading
- * through a point near the middle. Everyone rides it until they jump; at the end of the
- * line anyone still aboard is pushed out.
+ * through a point near the middle. Everyone rides it until they jump; anyone still aboard
+ * at its last pass over land (or at the end of the line) is pushed out.
  */
 export const SHIP = {
   /** Height above sea level (RESEARCH 6.5 scales the reference 560 to 700 m to the island). */
@@ -24,6 +24,8 @@ export class Dropship {
   t = 0;
   readonly duration: number;
   done = false;
+  /** Ship time of its last pass over land: nobody stays aboard after it. */
+  lastCall = Infinity;
 
   constructor(rand: () => number) {
     const heading = rand() * Math.PI * 2;
@@ -39,6 +41,21 @@ export class Dropship {
 
   get doorsOpen() {
     return this.t >= SHIP.doorsOpen;
+  }
+
+  /** Time for everyone still aboard to go. */
+  get mustLeave() {
+    return this.done || this.t >= this.lastCall;
+  }
+
+  /** Find the last call: the last time along the pass that is over land (sampled every half second). */
+  setLastCall(isLand: (x: number, z: number) => boolean) {
+    let last = -1;
+    for (let t = 0; t <= this.duration; t += 0.5) {
+      const f = t / this.duration;
+      if (isLand(this.from.x + (this.to.x - this.from.x) * f, this.from.z + (this.to.z - this.from.z) * f)) last = t;
+    }
+    if (last >= 0) this.lastCall = Math.max(SHIP.doorsOpen, last);
   }
 
   /** 0..1 along the pass. */

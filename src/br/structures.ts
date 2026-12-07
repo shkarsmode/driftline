@@ -154,6 +154,56 @@ export class MapBuilder {
     return new Frame(x, y, z, yaw);
   }
 
+  /** Terrain height at a local point, relative to the frame. */
+  groundAt(f: Frame, lx: number, lz: number): number {
+    const [x, , z] = f.p(lx, 0, lz);
+    return this.island.heightAt(x, z) - f.y;
+  }
+
+  /** Lowest and highest terrain under a local footprint (sx by sz around lx, lz), relative to the frame. */
+  groundSpan(f: Frame, lx: number, lz: number, sx: number, sz: number): [number, number] {
+    const nx = Math.max(1, Math.ceil(sx / 2));
+    const nz = Math.max(1, Math.ceil(sz / 2));
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (let i = 0; i <= nx; i++)
+      for (let j = 0; j <= nz; j++) {
+        const h = this.groundAt(f, lx + (i / nx - 0.5) * sx, lz + (j / nz - 0.5) * sz);
+        lo = Math.min(lo, h);
+        hi = Math.max(hi, h);
+      }
+    return [lo, hi];
+  }
+
+  /** A box on sloping ground: from just below the lowest ground under it to `h` over the highest. Returns its top. */
+  groundedBox(f: Frame, lx: number, lz: number, sx: number, sz: number, h: number, mat: string): number {
+    const [lo, hi] = this.groundSpan(f, lx, lz, sx, sz);
+    const y0 = lo - 0.3;
+    const y1 = hi + h;
+    this.box(f, lx, (y0 + y1) / 2, lz, sx, y1 - y0, sz, mat);
+    return y1;
+  }
+
+  /**
+   * A ramp from a ledge down to the terrain: its top edge is centered on local (lx, top, lz) and it
+   * runs `out` degrees (local: 0 is +z, 90 is +x) away from the ledge until it meets the ground, no
+   * steeper than `maxDeg`. Nothing when the ground there is already within a step of the ledge.
+   */
+  rampToGround(f: Frame, lx: number, top: number, lz: number, w: number, out: number, mat = 'concrete', maxDeg = 35) {
+    const dx = Math.sin(out * DEG);
+    const dz = Math.cos(out * DEG);
+    if (top - this.groundAt(f, lx + dx * 0.3, lz + dz * 0.3) < 0.4) return;
+    const k = Math.tan(maxDeg * DEG);
+    for (let s = 0.5; s <= 40; s += 0.25) {
+      if (top - s * k > this.groundAt(f, lx + dx * s, lz + dz * s)) continue;
+      // A little past where it meets the ground, so the foot ends under the surface.
+      const len = s + 0.4;
+      const h = len * k;
+      this.ramp(f, lx + (dx * len) / 2, top - h, lz + (dz * len) / 2, w, h, len, out + 180, mat);
+      return;
+    }
+  }
+
   // ---------------------------------------------------------------- walls and buildings
 
   /**
@@ -231,15 +281,24 @@ export class MapBuilder {
   }
 
   /**
-   * A house or office: `floors` stories with doors, windows, an inner stair along the back wall
-   * and an optional stair onto a walled roof. Loot spots go on every floor.
+   * A house or office: `floors` stories with doors, windows, an inner stair (flights alternating
+   * between the back and front walls) and an optional stair onto a walled roof. Loot spots go on
+   * every floor. On open, sloping ground (`steps`) the foundation reaches down to the lowest ground
+   * under the house and every door that opens above a step gets a ramp down to the ground.
    */
   house(
     f: Frame,
     w: number,
     d: number,
     floors: number,
-    opts: { wall?: string; trim?: string; roof?: boolean; doors?: ('front' | 'back' | 'left' | 'right')[]; seed?: number } = {},
+    opts: {
+      wall?: string;
+      trim?: string;
+      roof?: boolean;
+      doors?: ('front' | 'back' | 'left' | 'right')[];
+      seed?: number;
+      steps?: boolean;
+    } = {},
   ) {
     const rnd = rng(opts.seed ?? Math.floor((f.x * 13 + f.z * 7) * 100));
     const wallMat = opts.wall ?? 'wall';
@@ -248,13 +307,28 @@ export class MapBuilder {
     const roofAccess = opts.roof ?? floors > 1;
     const hx = w / 2;
     const hz = d / 2;
-    // Foundation reaching into the ground so slopes never show a gap.
-    this.box(f, 0, -0.6, 0, w + 0.4, 1.4, d + 0.4, 'concrete');
+    // Foundation reaching into the ground so slopes never show a gap. Its top (0.1) is the ground floor.
+    let foot = 1.4;
+    if (opts.steps) foot = Math.max(foot, 0.4 - this.groundSpan(f, 0, 0, w + 0.4, d + 0.4)[0]);
+    this.box(f, 0, 0.1 - foot / 2, 0, w + 0.4, foot, d + 0.4, 'concrete');
     const stairW = 1.3;
-    const stairLen = Math.min(5.2, w - 2 * WALL_T - 1.6);
-    const sx0 = -hx + WALL_T + 0.3;
+    const stairLen = Math.min(5.2, w - 2 * WALL_T - 2.3);
+    // Each flight starts a meter from the side wall, so it can be walked onto from its foot as well as its side.
+    const sx0 = -hx + WALL_T + 1.0;
     const sz = -hz + WALL_T + stairW / 2 + 0.05;
     const levels = floors + (roofAccess ? 1 : 0);
+    // The back door sits past the top of the ground floor flight, which runs along the back wall.
+    const backDoor =
+      levels > 1 && stairLen > 3 ? Math.min(Math.max(hx * 0.4, sx0 + stairLen + 0.9), hx - WALL_T - DOOR_W / 2 - 0.1) : hx * 0.4;
+    if (opts.steps) {
+      const out: Record<string, [number, number, number]> = {
+        front: [0, hz + 0.2, 0],
+        back: [backDoor, -hz - 0.2, 180],
+        left: [-hx - 0.2, 0, -90],
+        right: [hx + 0.2, 0, 90],
+      };
+      for (const door of doors) this.rampToGround(f, out[door][0], 0.1, out[door][1], DOOR_W + 0.4, out[door][2]);
+    }
     for (let fl = 0; fl < floors; fl++) {
       const y0 = fl * FLOOR_H;
       const g = fl === 0;
@@ -268,7 +342,7 @@ export class MapBuilder {
         -hz + WALL_T / 2,
         y0,
         FLOOR_H,
-        this.openings(sideLenX, g && doors.includes('back'), g, rnd, hx * 0.4),
+        this.openings(sideLenX, g && doors.includes('back'), g, rnd, backDoor),
         wallMat,
       );
       this.wall(
@@ -301,12 +375,15 @@ export class MapBuilder {
         this.box(f, hx + 0.05, y0, 0, 0.12, 0.28, d + 0.1, trim);
       }
       // Stair up to the next level (floor above, or the roof).
+      // Flights alternate between the back and front walls, so each one has headroom over the one below.
       const hasStair = fl + 1 < levels && stairLen > 3;
-      if (hasStair) this.ramp(f, sx0 + stairLen / 2, y0, sz, stairW, FLOOR_H, stairLen, 90, 'dark');
-      // Slab above this floor, with the stairwell open.
+      const flip = fl % 2 === 1;
+      const szf = flip ? -sz : sz;
+      if (hasStair) this.ramp(f, sx0 + stairLen / 2, y0, szf, stairW, FLOOR_H, stairLen, 90, 'dark');
+      // Slab above this floor, with the stairwell open (a little wider on the room side).
       const top = y0 + FLOOR_H;
       const hole: [number, number, number, number] | undefined = hasStair
-        ? [sx0 - 0.1, sx0 + stairLen + 0.2, sz - stairW / 2 - 0.1, sz + stairW / 2 + 0.15]
+        ? [sx0 - 0.1, sx0 + stairLen + 0.2, szf - stairW / 2 - (flip ? 0.15 : 0.1), szf + stairW / 2 + (flip ? 0.1 : 0.15)]
         : undefined;
       if (fl + 1 < floors) this.slab(f, -hx + WALL_T, hx - WALL_T, -hz + WALL_T, hz - WALL_T, top, 'floor', hole);
       else {
@@ -336,9 +413,15 @@ export class MapBuilder {
           this.ramp(f, 0, top + SLAB_T, hd / 2, w + 0.7, rh, hd, 180, 'dark');
         }
       }
-      // Loot on this floor, away from the stair.
-      this.lootAt(f, hx - 1.3, y0, hz - 1.3);
-      if (w * d > 70) this.lootAt(f, -hx + 1.4, y0, hz - 1.4);
+      // Loot on this floor, away from the stairs: the front right corner and, on bigger floors, the
+      // front left corner (ground floor) or the back right one (upper floors, where the front left
+      // holds a flight or a stairwell).
+      const floorY = g ? 0.1 : y0;
+      this.lootAt(f, hx - 1.3, floorY, hz - 1.3);
+      if (w * d > 70) {
+        if (g) this.lootAt(f, -hx + 1.4, floorY, hz - 1.4);
+        else this.lootAt(f, hx - 1.4, floorY, -hz + 1.4);
+      }
     }
   }
 
@@ -418,10 +501,13 @@ export class MapBuilder {
       'yellow',
     );
     this.ramp(f, hx - WALL_T - 6.2 + 2.6, 0, -hz + WALL_T + 0.8, 1.4, my, 5.2, -90, 'dark');
+    // Both mezzanine spots on the mezzanine: the second near its end, where the stair comes up.
     this.lootAt(f, -hx + 2, my, -hz + 2.2, 1);
-    this.lootAt(f, hx - 3.4, my, -hz + 2.2);
-    // Crates and pallets on the floor.
+    this.lootAt(f, hx - WALL_T - 6.2 - 1.2, my, -hz + 2.2);
+    // Crates and pallets on the floor (its top is the foundation's, at 0.1).
     const crates = Math.floor((w * d) / 60);
+    const placed: [number, number, number][] = [];
+    const spots: [number, number][] = [];
     for (let i = 0; i < crates; i++) {
       const cx = (rnd() - 0.5) * (w - 6);
       const cz = -hz + mz + 2 + rnd() * (d - mz - 5);
@@ -429,9 +515,23 @@ export class MapBuilder {
       const s = 1.2 + rnd() * 0.6;
       const stack = rnd() < 0.35 ? 2 : 1;
       for (let k = 0; k < stack; k++) this.box(f, cx, s / 2 + k * s, cz, s, s, s, rnd() < 0.5 ? 'wood' : 'orange');
-      if (rnd() < 0.5) this.lootAt(f, cx + s / 2 + 0.6, 0, cz);
+      placed.push([cx, cz, s]);
+      if (rnd() < 0.5) spots.push([cx + s / 2 + 0.6, cz]);
     }
-    this.lootAt(f, 0, 0, 0);
+    spots.push([0, 0]);
+    // A spot a crate landed on moves beside it.
+    const clear = (x: number, z: number) =>
+      placed.every(([cx, cz, s]) => Math.abs(x - cx) > s / 2 + 0.4 || Math.abs(z - cz) > s / 2 + 0.4);
+    for (const [x, z] of spots) {
+      const [lx, lz] = [
+        [x, z],
+        [x + 2.5, z],
+        [x - 2.5, z],
+        [x, z + 2.5],
+        [x, z - 2.5],
+      ].find(([a, c]) => clear(a, c)) ?? [x, z];
+      this.lootAt(f, lx, 0.1, lz);
+    }
   }
 
   /** A shipping container, optionally open at one end, standing on `y`. */
@@ -476,7 +576,8 @@ export class MapBuilder {
       this.box(f, 0, py + 0.55, -ps / 2, ps, 1.1, 0.12, 'yellow');
       this.box(f, ps / 2, py + 0.55, 1.4, 0.12, 1.1, ps - 2.8, 'yellow');
       this.box(f, -ps / 2, py + 0.55, 0, 0.12, 1.1, ps, 'yellow');
-      this.lootAt(f, -ps / 2 + 1, py, -ps / 2 + 1, 1);
+      // In the middle of the deck: its corners are taken by the legs.
+      this.lootAt(f, 0, py, 0, 1);
     }
     const top = platforms[platforms.length - 1];
     const zx = size / 2 + 1.6;
@@ -507,16 +608,43 @@ export class MapBuilder {
     this.zip(f.p(2.6, 0.2, 0), f.p(2.6, h + 3.6, 0), true);
   }
 
-  /** A walled yard: low walls around a rectangle with gaps. */
-  fence(f: Frame, w: number, d: number, h = 1.2, mat = 'dark', gaps = 2) {
+  /**
+   * A walled yard: low walls around a rectangle with gaps. On sloping ground (`onGround`) each side
+   * is a row of panels of at most 2.5 m, each standing on the ground under it.
+   */
+  fence(f: Frame, w: number, d: number, h = 1.2, mat = 'dark', gaps = 2, onGround = false) {
     const hx = w / 2;
     const hz = d / 2;
     const ops = (len: number) =>
       Array.from({ length: gaps }, (_, i) => ({ at: -len / 2 + ((i + 1) * len) / (gaps + 1), w: 3, lo: 0, hi: h }));
-    this.wall(f, -hx, hx, hz, 0, h, ops(w), mat, false, 0.25);
-    this.wall(f, -hx, hx, -hz, 0, h, ops(w), mat, false, 0.25);
-    this.wall(f, -hz, hz, -hx, 0, h, [], mat, true, 0.25);
-    this.wall(f, -hz, hz, hx, 0, h, ops(d).slice(0, 1), mat, true, 0.25);
+    const sides: [number, number, number, { at: number; w: number; lo: number; hi: number }[], boolean][] = [
+      [-hx, hx, hz, ops(w), false],
+      [-hx, hx, -hz, ops(w), false],
+      [-hz, hz, -hx, [], true],
+      [-hz, hz, hx, ops(d).slice(0, 1), true],
+    ];
+    for (const [a0, a1, c, openings, alongZ] of sides) {
+      if (!onGround) {
+        this.wall(f, a0, a1, c, 0, h, openings, mat, alongZ, 0.25);
+        continue;
+      }
+      const stretches: [number, number][] = [];
+      let s = a0;
+      for (const o of [...openings].sort((p, q) => p.at - q.at)) {
+        stretches.push([s, o.at - o.w / 2]);
+        s = o.at + o.w / 2;
+      }
+      stretches.push([s, a1]);
+      for (const [s0, s1] of stretches) {
+        const n = Math.ceil((s1 - s0) / 2.5);
+        const len = (s1 - s0) / n;
+        for (let i = 0; i < n; i++) {
+          const m = s0 + (i + 0.5) * len;
+          if (alongZ) this.groundedBox(f, c, m, 0.25, len, h, mat);
+          else this.groundedBox(f, m, c, len, 0.25, h, mat);
+        }
+      }
+    }
   }
 
   /** A broad-leaf or pine tree: trunk collides, canopy does not. */
@@ -583,17 +711,18 @@ function harbor(b: MapBuilder, p: Poi) {
     b.cyl(f, -25.8, -7, z, 0.5, 7, 'trunk', 8);
   }
   b.lootAt(f, -30, 0.3, 104, 1);
-  // Container yard.
+  // Container yard: rows along x under the crane, containers end to end with 2.1 m between them
+  // (where the open ones open) and 1.8 m aisles between the rows.
   const mats = ['orange', 'blue', 'red', 'teal', 'yellow', 'green'];
   let k = 0;
   for (let row = 0; row < 4; row++)
     for (let col = 0; col < 5; col++) {
       if ((row + col) % 4 === 3) continue;
-      const lx = -10 + col * 7.2;
+      const lx = -12.4 + col * 8.2;
       const lz = -6 + row * 4.2;
       const mat = mats[k++ % mats.length];
-      b.container(f, lx, 0, lz, 0, mat, (row * 5 + col) % 3 === 0);
-      if ((row * 7 + col) % 3 === 1) b.container(f, lx, 2.6, lz, 0, mats[(k + 2) % mats.length]);
+      b.container(f, lx, 0, lz, 90, mat, (row * 5 + col) % 3 === 0);
+      if ((row * 7 + col) % 3 === 1) b.container(f, lx, 2.6, lz, 90, mats[(k + 2) % mats.length]);
     }
   // Gantry crane over the yard with a zipline from the beam.
   const g = f.child(4, 0, 2, 0);
@@ -628,7 +757,8 @@ function saltworks(b: MapBuilder, p: Poi) {
   b.warehouse(f.child(10, 0, -38, 180), 26, 18, 9, { wall: 'white', seed: 21 });
   b.house(f.child(-30, 0, -38, 180), 9, 8, 2, { wall: 'blue', trim: 'white', doors: ['front', 'back'], seed: 22 });
   b.house(f.child(48, 0, 30, -90), 8, 7, 1, { wall: 'white', trim: 'teal', seed: 23 });
-  // Brine tanks on stands with a catwalk between them.
+  // Brine tanks on stands with a catwalk between them, and a stair up onto the catwalk's side in
+  // the gap between the last two tanks.
   for (let i = 0; i < 3; i++) {
     const t = f.child(40, 0, -14 + i * 11, 0);
     b.cyl(t, 0, 0, 0, 4, 9, 'white', 24);
@@ -636,7 +766,7 @@ function saltworks(b: MapBuilder, p: Poi) {
     b.lootAt(t, 0, 9.6, 0, i === 1 ? 1 : 0);
   }
   b.box(f, 40, 9.3, -3, 1.6, 0.25, 22, 'metal');
-  b.ramp(f, 45.5, 0, 13, 1.5, 9.3, 13, 180, 'metal');
+  b.ramp(f, 40.8 + 6.5, 0, 2.5, 1.5, 9.425, 13, -90, 'metal');
 }
 
 function oldtown(b: MapBuilder, p: Poi) {
@@ -680,8 +810,9 @@ function oldtown(b: MapBuilder, p: Poi) {
     const c = f.child(Math.cos(a) * rr, 0, Math.sin(a) * rr, r() * 180);
     b.box(c, 0, 0.6, 0, 4 + r() * 4, 1.2, 0.45, 'concrete');
   }
+  // Market stalls along the north side of the square, clear of the fountain and of the house behind them.
   for (let k = 0; k < 4; k++) {
-    const c = f.child(-8 + k * 5.5, 0, 22, 0);
+    const c = f.child(-8 + k * 5.5, 0, 19.5, 0);
     b.box(c, 0, 0.5, 0, 3, 1, 1.6, 'wood');
     b.box(c, 0, 2.4, 0, 3.4, 0.12, 2.2, trims[k % trims.length]);
     for (const sx of [-1.5, 1.5]) b.box(c, sx, 1.2, -0.9, 0.12, 2.4, 0.12, 'trunk');
@@ -758,15 +889,24 @@ function turbines(b: MapBuilder, p: Poi) {
   along.forEach(([x, z], i) => {
     b.turbine(b.ground(x, z, 0, 3), 44 + i * 3, 30 + i * 20);
   });
-  // Substation yard and a maintenance block between two turbines.
-  const f = b.ground(p.x + 22, p.z - 26, 35, 10);
-  b.house(f.child(0, 0, 0, 0), 12, 9, 2, { wall: 'concrete', trim: 'yellow', doors: ['front', 'back'], roof: true, seed: 301 });
+  // Substation yard and a maintenance block between two turbines. The ridge is steep: the block
+  // stands on the flattest ground near the middle turbine (about a meter of fall under it), and the
+  // yard's fence, transformers and loot follow the slope.
+  const f = b.ground(p.x - 10, p.z - 14, 35, 7);
+  b.house(f.child(0, 0, 0, 0), 12, 9, 2, {
+    wall: 'concrete',
+    trim: 'yellow',
+    doors: ['front', 'back'],
+    roof: true,
+    seed: 301,
+    steps: true,
+  });
   const y = b.ground(p.x - 24, p.z + 24, 35, 14);
-  b.fence(y, 30, 22, 2.2, 'metal', 2);
+  b.fence(y, 30, 22, 2.2, 'metal', 2, true);
   for (let k = 0; k < 4; k++) {
-    b.box(y, -9 + k * 6, 1.6, -3, 3.4, 3.2, 3, 'dark');
-    b.cyl(y, -9 + k * 6, 3.2, -3, 0.5, 1.6, 'white', 8);
-    b.lootAt(y, -9 + k * 6, 0, 2.5, k % 2);
+    const top = b.groundedBox(y, -9 + k * 6, -3, 3.4, 3, 3.2, 'dark');
+    b.cyl(y, -9 + k * 6, top, -3, 0.5, 1.6, 'white', 8);
+    b.lootAt(y, -9 + k * 6, b.groundAt(y, -9 + k * 6, 2.5), 2.5, k % 2);
   }
   // Ridge-to-ridge zipline between the outer turbines' decks.
   const [a, c] = [along[0], along[2]];
@@ -790,21 +930,54 @@ function dam(b: MapBuilder, p: Poi) {
   const T = 9;
   // Wall body in two leaves around an inner gallery, so the dam can be crossed inside too.
   const gy = Math.max(4, H * 0.45);
+  // The upper leaf runs from a slit over the gallery walls (daylight along both faces) to the crest road at H.
+  const leafY = gy + 3.7;
   b.box(f, 0, gy / 2, 0, span, gy, T, 'concrete');
-  b.box(f, 0, gy + 1.6 + (H - gy - 1.6) / 2 + 1.4, 0, span, H - gy - 3, T, 'concrete');
-  // Gallery: floor at gy, 3 m tall, with walls toward the faces and doors at both ends.
+  // Gallery: floor at gy, 3 m tall, with walls toward the faces. It is open where the gorge floor
+  // is below it; toward the banks the hillside fills it.
   b.box(f, 0, gy + 1.5, T / 2 - 1.2, span, 3, 2.4, 'concrete');
   b.box(f, 0, gy + 1.5, -T / 2 + 1.2, span, 3, 2.4, 'concrete');
-  for (let lx = -36; lx <= 36; lx += 18) b.lootAt(f, lx, gy, 0, 1);
-  // Downstream face windows into the gallery (cut by placing the outer leaf in pieces).
-  // Crest road with parapets and a control house.
+  const fill = (lx: number) => Math.max(b.groundAt(f, lx, -2), b.groundAt(f, lx, 0), b.groundAt(f, lx, 2));
+  let xL = 0;
+  while (xL > -span / 2 && fill(xL - 0.5) < gy - 0.2) xL -= 0.5;
+  let xR = 0;
+  while (xR < span / 2 && fill(xR + 0.5) < gy - 0.2) xR += 0.5;
+  for (let i = 0; i < 5; i++) b.lootAt(f, xL + ((xR - xL) * (i + 0.5)) / 5, gy, 1, 1);
+  // Stairs from the crest down into both ends of the open gallery, under 38 degrees, along its
+  // upstream wall, each under a railed stairwell through the upper leaf (from its top to 1.5 m short
+  // of its foot, where the leaf is high enough to walk under).
+  const run = Math.ceil((H - gy) / Math.tan(38 * DEG));
+  const sw = 1.6;
+  const sz = -T / 2 + 2.4 + sw / 2;
+  const xa = xL + 0.5;
+  const xb = xR - 0.5;
+  b.ramp(f, xa + run / 2, gy, sz, sw, H - gy, run, -90, 'dark');
+  b.ramp(f, xb - run / 2, gy, sz, sw, H - gy, run, 90, 'dark');
+  const wz0 = sz - sw / 2 - 0.1;
+  const wz1 = sz + sw / 2 + 0.1;
+  const wells: [number, number, number][] = [
+    [xa, xa + run - 1.5, xa + run - 1.45],
+    [xb - run + 1.5, xb, xb - run + 1.45],
+  ];
+  const leaf = (x0: number, x1: number, z0: number, z1: number) =>
+    b.box(f, (x0 + x1) / 2, (leafY + H) / 2, (z0 + z1) / 2, x1 - x0, H - leafY, z1 - z0, 'concrete');
+  leaf(-span / 2, wells[0][0], -T / 2, T / 2);
+  leaf(wells[0][1], wells[1][0], -T / 2, T / 2);
+  leaf(wells[1][1], span / 2, -T / 2, T / 2);
+  for (const [x0, x1, foot] of wells) {
+    leaf(x0, x1, -T / 2, wz0);
+    leaf(x0, x1, wz1, T / 2);
+    b.box(f, (x0 + x1) / 2, H + 0.5, wz0 - 0.05, x1 - x0, 1.0, 0.1, 'yellow');
+    b.box(f, (x0 + x1) / 2, H + 0.5, wz1 + 0.05, x1 - x0, 1.0, 0.1, 'yellow');
+    b.box(f, foot, H + 0.5, sz, 0.1, 1.0, wz1 - wz0 + 0.2, 'yellow');
+  }
+  // Crest road with parapets, a control house between the stairwells, and short ramps up from the banks.
   b.box(f, 0, H + 0.5, T / 2 + 0.2, span, 1.0, 0.4, 'yellow');
   b.box(f, 0, H + 0.5, -T / 2 - 0.2, span, 1.0, 0.4, 'yellow');
-  b.house(f.child(14, H, 0, 0), 8, 6, 1, { wall: 'white', trim: 'teal', doors: ['left', 'right'], seed: 401 });
+  b.house(f.child((xL + xR) / 2, H, 0, 0), 8, 6, 1, { wall: 'white', trim: 'teal', doors: ['left', 'right'], seed: 401 });
   b.lootAt(f, -20, H, 1.5, 2);
-  // Stairs from the crest down into the gallery at both ends.
-  b.ramp(f, -span / 2 + 8, gy, -0.2, 2.6, H - gy - 0.1, 9, 90, 'dark');
-  b.ramp(f, span / 2 - 8, gy, -0.2, 2.6, H - gy - 0.1, 9, -90, 'dark');
+  b.rampToGround(f, -span / 2, H, 0, 4, -90);
+  b.rampToGround(f, span / 2, H, 0, 4, 90);
   // Spillway piers below.
   for (let k = -2; k <= 2; k++) b.box(f, k * 12, 2, -T / 2 - 4, 3, 4, 8, 'concrete');
   b.zip(f.p(0, H + 1.6, T / 2 + 1.5), f.p(0, 0.8, T / 2 + 34));
@@ -868,9 +1041,19 @@ function greenhouses(b: MapBuilder, p: Poi) {
   }
   b.zip(f.child(36, 0, 14, 0).p(3.4, 0.2, 0), f.child(36, 0, 14, 0).p(3.4, 15.8, 0), true);
   b.lootAt(f.child(36, 0, 14, 0), 0, 15.5, 0, 1);
+  // The tank stands on short legs above the deck, so the deck, its loot and the zipline's top
+  // stay clear underneath it.
   const wt = f.child(-34, 0, -30, 0);
   b.tower(wt, 16, 3, [16]);
-  b.cyl(wt, 0, 16, 0, 3.4, 4.5, 'teal', 20);
+  for (const [lx, lz] of [
+    [-1.5, -1.5],
+    [1.5, -1.5],
+    [-1.5, 1.5],
+    [1.5, 1.5],
+  ])
+    b.box(wt, lx, 18, lz, 0.3, 4, 0.3, 'metal');
+  b.cyl(wt, 0, 20, 0, 3.4, 4.5, 'teal', 20);
+  b.cyl(wt, 0, 24.5, 0, 3.6, 0.4, 'dark', 20);
 }
 
 /** Small cabins along the routes between points of interest. */
@@ -894,6 +1077,7 @@ function scatter(b: MapBuilder) {
         trim: 'dark',
         doors: ['front', 'back'],
         seed: 1000 + placed,
+        steps: true,
       });
     else if (kind < 0.8) {
       b.container(f, 0, -0.1, 0, 0, ['orange', 'blue', 'teal'][placed % 3], true);
@@ -909,7 +1093,8 @@ function scatter(b: MapBuilder) {
         b.box(f, px, 3, pz, 0.3, 6, 0.3, 'trunk');
       b.box(f, 0, 6, 0, 4.4, 0.3, 4.4, 'wood');
       b.box(f, 0, 6.6, 2.15, 4.4, 1, 0.1, 'wood');
-      b.ramp(f, 0, -0.2, -5.6, 1.2, 6.2, 8, 180, 'wood');
+      // Ramp from the back edge of the deck down to the ground.
+      b.rampToGround(f, 0, 6.15, -2.2, 1.2, 180, 'wood', 38);
       b.lootAt(f, 0, 6.15, 0, 1);
     }
     placed++;

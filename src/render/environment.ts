@@ -129,8 +129,7 @@ export class Environment {
     this.sun = new DirectionalLight(new Color(opts.sunColor), opts.sunIntensity);
     this.sun.castShadow = true;
     const sh = this.sun.shadow;
-    const size = settings.shadows === 'high' ? 4096 : 2048;
-    sh.mapSize.set(size, size);
+    sh.mapSize.setScalar(Environment.shadowSize());
     const e = opts.shadowExtent;
     sh.camera.left = -e;
     sh.camera.right = e;
@@ -145,6 +144,27 @@ export class Environment {
     scene.add(this.sun.target);
 
     scene.fog = new FogExp2(new Color(opts.fogColor), opts.fogDensity);
+  }
+
+  /**
+   * Shadow map size for the current settings. The map's size dominates the frame cost (4096
+   * took about 3.4 ms more than 2048 at 1600x900 on the reference machine), so 4096 is for
+   * the ultra preset only.
+   */
+  static shadowSize(): number {
+    if (settings.shadows === 'low') return 1024;
+    return settings.quality === 'ultra' ? 4096 : 2048;
+  }
+
+  /** Re-apply settings that live here (shadow resolution). */
+  applySettings() {
+    const sh = this.sun.shadow;
+    const size = Environment.shadowSize();
+    if (sh.mapSize.x !== size) {
+      sh.mapSize.setScalar(size);
+      sh.map?.dispose();
+      (sh as { map: unknown }).map = null;
+    }
   }
 
   /** Keep the shadow frustum centered on the viewer, snapped to texels to avoid shimmering. */
