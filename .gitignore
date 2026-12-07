@@ -7,3 +7,13 @@ tools/**/.venv/
 *.blend1
 
 .tools/
+
+# Raw research notes quote game data: kept locally, never published.
+docs/research/
+
+# Framing checks and work-in-progress captures; the showcase page skips them too.
+docs/showcase/_*/
+docs/showcase/**/_*.png
+
+.vercel
+.env*

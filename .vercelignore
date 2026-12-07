@@ -1,0 +1,10 @@
+# Only what the build needs goes to Vercel.
+.tools
+.claude
+dist
+docs/research
+docs/showcase/_*/
+docs/showcase/**/_*.png
+tools/blender
+.env*
+.vercel
