@@ -41,14 +41,52 @@ describe('grapple: datamined pull model', () => {
     expect(last.y).toBeGreaterThan(13.5);
   });
 
-  it('jump release clamps horizontal speed to 600 u/s and pops upward', async () => {
-    const r = await runScenario(byName('slingshot'));
-    expect(r.releaseReason).toBe('jump');
-    const rel = r.events.find((x) => x.e.type === 'release')!;
-    const after = r.samples.find((s) => s.t >= rel.t)!;
-    expect(after.hs).toBeLessThanOrEqual(600 * U + 1e-3);
-    const i = r.samples.indexOf(after);
-    expect(r.samples[i + 1].y).toBeGreaterThan(after.y); // still rising after the jump
+  it('a jump as the hook bites keeps the rope and throws the robot over a ground anchor', async () => {
+    const s = byName('slingshot');
+    const r = await runScenario(s);
+    const plain = await runScenario({ ...s, jumpAt: undefined });
+    expect(r.attachT!).toBeLessThan(s.jumpAt!);
+    // Still on the rope after the jump: it lets go by swinging past the anchor, fast.
+    expect(r.releaseT!).toBeGreaterThan(s.jumpAt! + 0.3);
+    expect(r.releaseReason).toBe('swing');
+    expect(r.releaseSpeed).toBeGreaterThan(14);
+    // Without the jump the robot is reeled in low and slows on arrival.
+    expect(plain.releaseReason).toBe('arrive');
+    const peak = (x: typeof r) => Math.max(...x.samples.map((p) => p.y));
+    expect(peak(r)).toBeGreaterThan(peak(plain) + 2);
+    expect(r.releaseSpeed).toBeGreaterThan(plain.releaseSpeed + 3);
+  });
+
+  it('a jump that waits to feel the yank still launches', async () => {
+    const s = byName('slingshot');
+    // The hook bites about 0.19 s after the press; this jump comes about 0.35 s after that.
+    const r = await runScenario({ ...s, jumpAt: 0.55 });
+    const plain = await runScenario({ ...s, jumpAt: undefined });
+    expect(r.releaseReason).toBe('swing');
+    const peak = (x: typeof r) => Math.max(...x.samples.map((p) => p.y));
+    expect(peak(r)).toBeGreaterThan(peak(plain) + 0.8);
+    expect(r.releaseSpeed).toBeGreaterThan(plain.releaseSpeed + 3);
+  });
+
+  it('a later jump in the air is one small hop, and the rope stays on', async () => {
+    const r = await runScenario({ ...byName('rooftop-20m'), jumpAt: 0.9 });
+    expect(r.events.filter((x) => x.e.type === 'release').length).toBe(1);
+    expect(r.releaseReason).toBe('arrive');
+  });
+
+  it('letting go by hand keeps all the speed', async () => {
+    const { m, g } = await setup([], [0, 0.05, 0]);
+    const eye = new Vector3();
+    g.activate(eyeOf(m, eye), new Vector3(0, 0, -10).sub(eyeOf(m, eye)).normalize());
+    for (let i = 0; i < 60; i++) {
+      m.tick({ ...emptyCmd(), fwd: 1 }, DT);
+      g.tick(DT, eyeOf(m, eye));
+    }
+    expect(g.attached).toBe(true);
+    const before = m.vel.length();
+    g.cancel();
+    expect(g.lastRelease).toBe('cancel');
+    expect(m.vel.length()).toBeCloseTo(before, 6);
   });
 
   it('misses beyond 21.6 m, retracts, and gives the charge back after a lockout', async () => {

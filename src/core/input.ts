@@ -1,6 +1,33 @@
 import { settings } from './settings';
 
 /**
+ * Keys taken from the browser while the game is fullscreen. With Ctrl held (crouch), W, T and N
+ * would close the tab or open new ones before the page ever saw them. Escape, Tab (Alt+Tab)
+ * and the F keys stay with the browser and the system.
+ */
+const LOCKED_KEYS = [
+  ...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((c) => `Key${c}`),
+  ...'0123456789'.split('').map((c) => `Digit${c}`),
+  'Space',
+  'ControlLeft',
+  'ControlRight',
+  'ShiftLeft',
+  'ShiftRight',
+];
+
+/** Fullscreen with the keyboard locked (Keyboard Lock only works in fullscreen). */
+function enterFullscreen() {
+  const root = document.documentElement;
+  if (document.fullscreenElement || !root.requestFullscreen) return;
+  root
+    .requestFullscreen({ navigationUI: 'hide' })
+    .then(() => (navigator as any).keyboard?.lock?.(LOCKED_KEYS))
+    .catch(() => {
+      /* refused: play goes on in the window, where leaving asks first */
+    });
+}
+
+/**
  * Raw input collection. Key and button presses are latched as counters so a press
  * that happens between two simulation ticks is never lost, no matter the frame rate.
  * Mouse motion is accumulated and consumed once per rendered frame for minimum latency.
@@ -31,6 +58,7 @@ export class Input {
     window.addEventListener('mousemove', this.mouseMove);
     window.addEventListener('wheel', this.wheel, { passive: false });
     window.addEventListener('blur', this.clearAll);
+    window.addEventListener('beforeunload', this.beforeUnload);
     document.addEventListener('pointerlockchange', this.lockChange);
     element.addEventListener('contextmenu', (e) => e.preventDefault());
   }
@@ -46,14 +74,24 @@ export class Input {
     }
   }
 
+  /** Take the pointer (and, if the setting is on, the screen). Call from a click. */
   async lock() {
     if (this.locked) return;
+    const el = this.element as any;
+    // The pointer is asked for first, while the click still counts as a user gesture.
+    let request: Promise<void> | undefined;
     try {
       // unadjustedMovement gives raw counts (no OS acceleration) where supported.
-      await (this.element as any).requestPointerLock({ unadjustedMovement: true });
+      request = el.requestPointerLock({ unadjustedMovement: true });
+    } catch (e) {
+      request = Promise.reject(e);
+    }
+    if (settings.fullscreen) enterFullscreen();
+    try {
+      await request;
     } catch {
       try {
-        await (this.element as any).requestPointerLock();
+        await el.requestPointerLock();
       } catch {
         /* user gesture required */
       }
@@ -163,6 +201,13 @@ export class Input {
     this.pulses.add(code);
     this.press(code);
     this.release(code);
+  };
+
+  /** While playing, leaving asks first, so a stray Ctrl+W in a window shows a prompt instead of closing the game. */
+  private beforeUnload = (e: BeforeUnloadEvent) => {
+    if (!this.locked) return;
+    e.preventDefault();
+    e.returnValue = '';
   };
 
   private lockChange = () => {

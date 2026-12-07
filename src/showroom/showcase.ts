@@ -47,7 +47,7 @@ const SECTIONS: Section[] = [
       {
         img: 'lab-02-grapple-park.png',
         title: 'Grapple park',
-        text: 'Anchors at every height for the grapple: reel in, swing round a beam, jump at the end for a slingshot.',
+        text: 'Anchors at every height for the grapple: reel in, swing round a beam, jump as the hook bites to launch.',
       },
       {
         img: 'lab-03-dev-overlay.png',
@@ -59,7 +59,7 @@ const SECTIONS: Section[] = [
   {
     id: 'grapple',
     title: 'Grapple physics',
-    lead: 'The grapple is simulated, not animated: a pull that ramps up, a rope length limit that turns into a swing, and release on jump. The tests fly each scenario through the real mover and plot it.',
+    lead: 'The grapple is simulated, not animated: a pull that ramps up, a rope length limit that turns into a swing, and a jump that keeps the rope. The tests fly each scenario through the real mover and plot it.',
     entries: [
       {
         img: 'chart:rooftop-20m-side.svg',
@@ -79,10 +79,14 @@ const SECTIONS: Section[] = [
       {
         img: 'chart:slingshot-side.svg',
         title: 'Slingshot',
-        text: 'Jumping at the end of the reel throws the robot over the anchor.',
+        text: 'Hooked to the ground ahead, a jump as it bites keeps the rope: the yank throws the robot up and over the anchor.',
       },
       { img: 'chart:wall-12m-side.svg', title: 'Up a 12 m wall', text: 'Straight up a wall, with the mantle at the top.' },
-      { img: 'chart:slingshot-speed.svg', title: 'Slingshot speed', text: 'The jump at the end adds speed on top of the reel.' },
+      {
+        img: 'chart:slingshot-speed.svg',
+        title: 'Slingshot speed',
+        text: 'The jump meets the yank at about 19 m/s, sags over the top of the arc and builds again past the anchor; the rope lets go near 17 m/s.',
+      },
     ],
   },
   {

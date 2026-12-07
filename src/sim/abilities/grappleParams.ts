@@ -43,6 +43,16 @@ export const GRAPPLE = {
   airSpeedMax: u(420),
   airAccel: u(650),
 
+  // Jump on the rope: it never lets go (crouch, fire or the tactical key do).
+  /**
+   * A jump this soon after the hook bit on the ground is a full jump on top of the attach pop
+   * [estimate]. Wide enough for a press that waits to feel the yank first.
+   */
+  groundJumpWindow: 0.5,
+  /** Later, the one jump left in the air: this much up, never past the max [datamined, meaning estimate]. */
+  jumpVerticalBoost: u(200),
+  jumpVerticalMaxSpeed: u(200),
+
   // Release
   detachLengthMin: u(33),
   detachLengthMax: u(50),
@@ -55,9 +65,6 @@ export const GRAPPLE = {
   awaySpeed: u(500),
   detachSpeedLoss: u(300),
   detachSpeedLossMin: u(460),
-  jumpVerticalBoost: u(200),
-  jumpVerticalMaxSpeed: u(200),
-  jumpHorizontalMaxSpeed: u(600),
   swingReleaseAngleDeg: 90,
   reactivateDebounce: 0.5,
   /** Safety cap: the reference game tracks a grapple for 5 s at most. */

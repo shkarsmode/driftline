@@ -23,8 +23,8 @@ hull, so a path that ends at a roof height is standing on that roof.
 | wall-12m | rope | 0.250 | 1.58 | lowSpeed | 0.00 | 11.69 | ground | 0.01 |
 | rooftop-20m | pull | 0.400 | 1.38 | arrive | 11.68 | 19.32 | ground | 14.01 |
 | rooftop-20m | rope | 0.400 | 2.29 | lowSpeed | 0.04 | 16.97 | mantle | 12.70 |
-| slingshot | pull | 0.400 | 0.61 | jump | 11.52 | 15.99 | ground | 0.01 |
-| slingshot | rope | 0.400 | 0.61 | jump | 13.89 | 15.99 | ground | 0.01 |
+| slingshot | pull | 0.192 | 0.67 | swing | 17.09 | 20.18 | ground | 0.01 |
+| slingshot | rope | 0.192 | 0.65 | swing | 14.04 | 19.06 | ground | -0.01 |
 | beam-swing | pull | 0.275 | 0.92 | swing | 9.96 | 18.79 | ground | -0.01 |
 | beam-swing | rope | 0.275 | 0.83 | swing | 13.36 | 18.79 | ground | -0.01 |
 
@@ -52,7 +52,7 @@ Per-tick data: [pull](rooftop-20m-pull.csv), [rope](rooftop-20m-rope.csv).
 
 ### slingshot
 
-Standing start. Hook 4 m up a wall 20 m ahead, jump pressed 1 s after firing, holding forward.
+Standing start. Hook on the ground 10 m ahead, jump as it bites, holding forward.
 
 ![slingshot side view](slingshot-side.svg)
 
@@ -81,5 +81,5 @@ Per-tick data: [pull](beam-swing-pull.csv), [rope](beam-swing-rope.csv).
 | Gravity while pulled | 70% when pulled level, 25% when pulled straight up |
 | Air control | 650 u/s² up to 420 u/s |
 | Release | arrive within 33 to 50 u (+300 u/s up); swing past 90°; away faster than 500 u/s; slower than 250 u/s for 1.5/1.2/0.7 s (air/wall/ground); 5 s timeout |
-| Jump release | +200 u/s up, horizontal speed clamped to 600 u/s |
-| Speed loss on release | arrive, cancel and away: minus 300 u/s, never below 460 u/s |
+| Jump | keeps the rope; within 0.5 s of a bite on the ground a full jump, later one hop of +200 u/s up |
+| Speed loss on release | arrive and away: minus 300 u/s, never below 460 u/s; letting go by hand keeps it all |

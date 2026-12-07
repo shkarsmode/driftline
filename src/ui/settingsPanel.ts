@@ -153,6 +153,12 @@ const SECTIONS: Record<Exclude<TabId, 'controls'>, Section[]> = {
             [240, '240'],
           ],
         },
+        {
+          key: 'fullscreen',
+          label: 'Fullscreen in play',
+          hint: 'Goes fullscreen on deploy, so Ctrl+W and Ctrl+T reach the game instead of closing the tab',
+          type: 'toggle',
+        },
       ],
     },
     {

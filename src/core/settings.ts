@@ -24,6 +24,12 @@ export interface Settings {
   ambientOcclusion: boolean;
   bloom: boolean;
   fpsCap: number;
+  /**
+   * Go fullscreen when play starts and lock the keyboard there. In a window the browser keeps
+   * Ctrl+W, Ctrl+T and Ctrl+N for itself, so crouching (Ctrl) and pressing forward (W) would
+   * close the tab.
+   */
+  fullscreen: boolean;
   showDevOverlay: boolean;
   showTrail: boolean;
   /** Lab: which grapple pull model runs ('pull' is the shipped one). */
@@ -88,6 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ambientOcclusion: true,
   bloom: true,
   fpsCap: 0,
+  fullscreen: true,
   showDevOverlay: true,
   showTrail: false,
   grappleModel: 'pull',

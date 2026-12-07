@@ -149,15 +149,16 @@ export const SCENARIOS: Scenario[] = [
     duration: 3.0,
   },
   {
+    // The hook bites 0.19 s after firing; the jump comes right after, while the rope pulls.
     name: 'slingshot',
-    about: 'Standing start. Hook 4 m up a wall 20 m ahead, jump pressed 1 s after firing, holding forward.',
-    prims: [{ kind: 'box', center: [0, 10, -21], size: [30, 20, 1.6] }],
+    about: 'Standing start. Hook on the ground 10 m ahead, jump as it bites, holding forward.',
+    prims: [],
     start: [0, 0.05, 0],
     yaw: 0,
-    aim: [0, 4, -20.2],
-    jumpAt: 1.0,
+    aim: [0, 0, -10],
+    jumpAt: 0.21,
     holdForward: true,
-    duration: 2.5,
+    duration: 2.0,
   },
   {
     name: 'beam-swing',

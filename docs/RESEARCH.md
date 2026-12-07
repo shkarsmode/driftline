@@ -272,16 +272,18 @@ Add the hook flight (0.15 to 0.43 s at about 2000 u/s). Short grapples feel snap
 | Low-speed release: below / for (air, wall, ground) | 250 u/s / 1.5, 1.2, 0.7 s | 6.35 m/s | [datamined], meaning [estimate] | [A1] |
 | Low-speed variants: melee / swing | 100 u/s for 1.0 s / 1000 u/s for 0.2 s | 2.54 / 25.4 m/s | [datamined], meaning [estimate] | [A1] |
 | Release when moving away faster than | 500 u/s | 12.7 m/s | [datamined], meaning [estimate] | [A1] |
-| Speed loss on release / not below | 300 / 460 u/s | 7.62 / 11.68 m/s | [datamined], meaning [estimate] | [A1] |
-| Jump release: up boost / up max / horizontal max | 200 / 200 / 600 u/s | 5.08 / 5.08 / 15.24 m/s | [datamined], meaning [estimate] | [A1] |
+| Speed loss on release / not below (arrival and moving away; letting go by hand keeps it all) | 300 / 460 u/s | 7.62 / 11.68 m/s | [datamined], meaning [estimate] | [A1] |
+| Jump while attached: up boost / up max / horizontal max | 200 / 200 / 600 u/s | 5.08 / 5.08 / 15.24 m/s | [datamined], meaning [estimate] | [A1] |
 | Reduced gravity after release: time / scale / speed | 0 s (off) / 0.5 / 200 u/s | 5.08 m/s | [datamined], meaning [estimate] | [A1] |
 | Swing release; manual cancel; tactical again | rope past 90 deg, momentum kept; crouch, fire or tactical; detachOnGrapple true with a 0.5 s debounce | - | [measured], [datamined] | [W2][A1] |
 | Maximum duration | none; cooldown tracking stops at 5 s | - | [datamined], [official] | [A7][W3] |
 
+Jump on the rope, as DRIFTLINE reads it [estimate]: a jump never lets go. Within 0.5 s of a bite on the ground it is a full jump on top of the attach pop, and the yank then throws the player up and over the anchor; later it is one hop of up to 200 u/s up. The 600 u/s horizontal key is not used. Crouch, fire or the tactical key let go and keep all the speed, which is how a launch is cut loose.
+
 ### 4.4 Grapple: control, camera and techniques
 
 - The view picks the anchor at fire time; aiming to the side swings instead of pulling straight in [W2]. After that the camera steers through air control (650 u/s^2 up to 420 u/s), and looking under the anchor while pushing forward doubles gravity to swing under it [A5] (reading [estimate]). Camera roll, cosmetic [estimate]: strength 1, max 20 deg, view angle 0 to 65 deg, distance 0 to 150 u (0 to 3.81 m) [A1].
-- Slingshot: jumping right after the hook connects stacks the jump onto the yank [W2][C4]. Grappling an enemy pulls both together and knocks an enemy off a zipline [W2]. A silence cancels the grapple mid-air [W3].
+- Slingshot: jumping right after the hook connects stacks the jump onto the yank [W2][C4]. The ground quick launch builds on it: hook the ground a few metres ahead and jump as the pull starts, and the player is flung forward instead of reeled in [C7][C8]. Grappling an enemy pulls both together and knocks an enemy off a zipline [W2]. A silence cancels the grapple mid-air [W3].
 - Ziplines: grappling one and reeling onto it starts riding; since June 4, 2019 zipline grapples target a point below the line [W2][W3]; mounting stops the cooldown tracker [A7]; grapple re-use after a zipline: 0.5 s [A1].
 - Ground vs air [estimate]: from the ground the pull starts slower (friction acts until the attach boosts lift the player) and the low-speed release comes sooner (0.7 s vs 1.5 s). Landing Gear upgrade (June 2026): more air control, faster hard-landing recovery, no numbers [O1]. S21 GrappleData holds up to 4 grapple points and flags for attached, pulling, swinging and retracting [A18].
 
@@ -677,6 +679,8 @@ Season 3 era files, keys [R5-R301], [R5-FLAT], [R5-ALT], [R5-WING], [R5-SENT], [
 - [C4] "Every single Movement Tech in Apex Legends" (Mokeysniper and contributors): https://docs.google.com/document/d/1J8a3d_FFwmoKMhQ3i2d9sevqfMfTzWNuvdwmKcdmrCw
 - [C5] Galus autoexec (cl_fovScale to FOV map): https://raw.githubusercontent.com/Galus/apexlegends/master/autoexec.cfg
 - [C6] mouse-sensitivity.com forum threads on Apex FOV, via search summaries: https://mouse-sensitivity.com/forums/topic/5433-apex-legends-fov-multiplier-conversion-is-wrong , https://mouse-sensitivity.com/forums/topic/7334-possible-bug-apex-legends-cl_fovscale-does-not-match-the-fov-the-calculator-says-it-will-give
+- [C7] Dexerto, Pathfinder quick launch trick: https://www.dexerto.com/apex-legends/simple-apex-legends-trick-lets-pathfinder-quick-launch-for-easy-kills-1433577/
+- [C8] TheGamer, Pathfinder grapple guide: https://www.thegamer.com/apex-legends-pathfinder-grapple-guide/
 - [DEX-RECOIL] Dexerto, updated recoil patterns for all weapons (June 2022; some images are from Apex Mobile): https://dexerto.com/apex-legends/updated-recoil-patterns-for-all-weapons-in-apex-legends-1354210
 - [DEX-DROP] Dexerto, how to drop faster after the v1.1.1 patch (2019, updated October 2020): https://www.dexerto.com/apex-legends/how-to-drop-faster-apex-legends-v111-patch-557546
 - [ESI-S28] Esports Insider, Season 28 knockdown shields (February 2026): https://esportsinsider.com/2026/02/apex-legends-season-28-brings-breakable-windows-and-evo-knockdown-shields

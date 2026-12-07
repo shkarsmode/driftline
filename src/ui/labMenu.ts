@@ -143,7 +143,7 @@ const CONTROLS: [string, string][] = [
   ['Space', 'Jump, wall climb, wall kick'],
   ['Ctrl / C', 'Crouch, slide when sprinting'],
   ['Space then Ctrl', 'Superglide at the top of a mantle'],
-  ['Q', 'Grapple; Q again, Ctrl or fire lets go; Space slingshots'],
+  ['Q', 'Grapple; Space as it bites launches; Q again, Ctrl or fire lets go'],
   ['E', 'Grab a zipline; Space or Ctrl lets go'],
   ['Z', 'Zipline gun: string a fast line to where you aim'],
   ['Mouse 1 / Mouse 2', 'Fire / aim down sights'],

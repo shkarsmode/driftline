@@ -216,6 +216,8 @@ export class Mover {
     if (this.landStunTime > 0) this.landStunTime = Math.max(0, this.landStunTime - dt);
 
     if (this.control) {
+      // Riding a line is not running: the gun stays up.
+      this.sprinting = false;
       this.control.tick(this, cmd, dt);
       if (this.control) this.state = this.control.kind;
     } else if (this.state === 'mantle') {
@@ -235,6 +237,9 @@ export class Mover {
     this.updateCrouch(cmd);
     this.categorize(cmd, dt);
     this.computeWish(cmd);
+    // Sprint is a running pose, worked out on the ground. A slide ends it (startSlide), and in
+    // the air the trigger or the sights do, so the gun comes up mid-jump.
+    if (!this.onGround && this.sprintBlocked) this.sprinting = false;
 
     // Superglide: crouch shortly after (not with) a jump out of the end of a mantle. The window
     // is simulation time, so it does not shrink at high frame rates (RESEARCH 7.4).
@@ -363,6 +368,8 @@ export class Mover {
     const p = this.p;
     this.state = 'slide';
     this.crouched = true;
+    // The gun comes up out of the sprint pose: sliding is a firing stance.
+    this.sprinting = false;
     this.slideTime = 0;
     let boosted = false;
     const speed = this.vel.length();

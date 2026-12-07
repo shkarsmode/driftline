@@ -7,7 +7,7 @@ import { Charges } from './charges';
 import { GRAPPLE, type GrappleParams } from './grappleParams';
 
 export type GrappleState = 'idle' | 'firing' | 'attached' | 'retracting';
-export type ReleaseReason = 'arrive' | 'jump' | 'cancel' | 'lowSpeed' | 'away' | 'swing' | 'timeout' | 'blocked';
+export type ReleaseReason = 'arrive' | 'cancel' | 'lowSpeed' | 'away' | 'swing' | 'timeout' | 'blocked';
 
 export type GrappleEvent =
   | { type: 'fire' }
@@ -29,7 +29,9 @@ const HOOK_FILTER = groups(0xffff, G_WORLD | G_DYNAMIC | G_NOGRAPPLE);
  * is high (38 m/s^2) but the speed toward the anchor is capped by a limit that ramps from
  * 1.3 to 20.3 m/s over 1.5 s, while sideways velocity bleeds off and gravity is partly on.
  * That speed-limited pull (not a spring) is what makes short grapples snappy and long ones a
- * building yank. Release rules decide how momentum carries out of it.
+ * building yank. Release rules decide how momentum carries out of it. Jumping does not let go:
+ * a jump as the hook bites on a ground grapple lifts the player off the friction and the yank
+ * throws them far; crouch, fire or the tactical key let go.
  *
  * A second model, 'rope', is a reeling pendulum kept for comparison in the lab.
  * Runs inside Mover.tick as a MoveHook, so it is frame-rate independent like everything else.
@@ -64,7 +66,10 @@ export class Grapple implements MoveHook {
   private readonly dir = new Vector3();
   private readonly tmp = new Vector3();
   private readonly tmp2 = new Vector3();
-  private jumpRequested = false;
+  /** The one jump a grapple allows has been used. */
+  private jumped = false;
+  /** The hook bit while the player stood on the ground. */
+  private groundAttach = false;
 
   constructor(
     readonly phys: PhysicsWorld,
@@ -93,7 +98,7 @@ export class Grapple implements MoveHook {
     this.prevHookPos.copy(handPos);
     this.charges.refill();
     this.tracking = false;
-    this.jumpRequested = false;
+    this.jumped = false;
     this.lastRelease = null;
     this.events.length = 0;
   }
@@ -153,11 +158,6 @@ export class Grapple implements MoveHook {
     else if (this.state === 'firing') this.state = 'retracting';
   }
 
-  /** Jump while attached: handled during the next physics step. */
-  requestJump() {
-    if (this.state === 'attached') this.jumpRequested = true;
-  }
-
   // ------------------------------------------------------------------ per tick
 
   /** Hook flight, retraction, cooldowns. Call once per tick after Mover.tick. */
@@ -207,11 +207,7 @@ export class Grapple implements MoveHook {
     m.climbBlocked = true;
     m.mantleBlocked = true;
 
-    if (this.jumpRequested || cmd.jump) {
-      this.jumpRequested = false;
-      this.jumpRelease(m);
-      return;
-    }
+    if (cmd.jump) this.jumpOnRope(m);
 
     this.computeDir(m);
     const tA = m.t - this.attachedAt;
@@ -318,7 +314,8 @@ export class Grapple implements MoveHook {
     this.anchorNormal.copy(normal);
     this.attachedAt = m.t;
     this.lowSpeedTime = 0;
-    this.jumpRequested = false;
+    this.jumped = false;
+    this.groundAttach = m.onGround;
     if (m.state === 'climb') m.state = 'air';
     // Attach impulse.
     m.vel.x *= p.keepHorizontalFrac;
@@ -348,25 +345,32 @@ export class Grapple implements MoveHook {
     this.events.push({ type: 'miss' });
   }
 
-  private jumpRelease(m: Mover) {
+  /**
+   * A jump keeps the rope. Off the ground (the mover has just jumped) or right after the hook
+   * bit there, it is a full jump: the attach pop has only just lifted the player, so the jump
+   * stacks on it and the pull keeps building speed in the air instead of fighting friction.
+   * Later in the air, the one jump left is a small hop.
+   */
+  private jumpOnRope(m: Mover) {
     const p = this.p;
-    const jumped = m.events.some((e) => e.type === 'jump');
-    if (!jumped && m.vel.y < p.jumpVerticalMaxSpeed) m.vel.y = Math.min(m.vel.y + p.jumpVerticalBoost, p.jumpVerticalMaxSpeed);
-    const hs = Math.hypot(m.vel.x, m.vel.z);
-    if (hs > p.jumpHorizontalMaxSpeed) {
-      const k = p.jumpHorizontalMaxSpeed / hs;
-      m.vel.x *= k;
-      m.vel.z *= k;
+    if (this.jumped) return;
+    this.jumped = true;
+    if (m.events.some((e) => e.type === 'jump')) return;
+    if (this.groundAttach && m.t - this.attachedAt <= p.groundJumpWindow) {
+      m.vel.y = Math.max(m.vel.y, 0) + m.jumpSpeed();
+      m.events.push({ type: 'jump', fromSlide: false, height: m.p.jumpHeight });
+    } else if (m.vel.y < p.jumpVerticalMaxSpeed) {
+      m.vel.y = Math.min(m.vel.y + p.jumpVerticalBoost, p.jumpVerticalMaxSpeed);
     }
-    this.release('jump');
   }
 
   release(reason: ReleaseReason) {
     if (this.state !== 'attached') return;
     const p = this.p;
     const m = this.mover;
-    if (reason === 'arrive' || reason === 'cancel' || reason === 'away') {
-      // Lose some speed on release, never dropping below the floor value.
+    if (reason === 'arrive' || reason === 'away') {
+      // Lose some speed on release, never dropping below the floor value. Letting go by hand
+      // (crouch, fire, the tactical key) keeps it all: that is how a launch is cut loose.
       const s = m.vel.length();
       if (s > p.detachSpeedLossMin) {
         const ns = Math.max(p.detachSpeedLossMin, s - p.detachSpeedLoss);

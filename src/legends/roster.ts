@@ -44,7 +44,7 @@ export const LEGENDS: Record<LegendId, LegendInfo> = {
     passive: { name: 'LINEWALKER', desc: 'Ziplines carry you 25% faster.' },
     tactical: {
       name: 'GRAPPLE',
-      desc: 'Fire a claw and reel yourself in. Jump at the end for a slingshot.',
+      desc: 'Fire a claw and reel yourself in. Jump as it bites to launch.',
       cooldown: 20,
       charges: 2,
     },

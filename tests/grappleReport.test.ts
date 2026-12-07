@@ -353,12 +353,12 @@ function paramTable() {
       `arrive within ${Math.round(p.detachLengthMin / U)} to ${Math.round(p.detachLengthMax / U)} u (+${Math.round(p.impactVerticalBoost / U)} u/s up); swing past ${p.swingReleaseAngleDeg}°; away faster than ${Math.round(p.awaySpeed / U)} u/s; slower than ${Math.round(p.lowSpeed / U)} u/s for ${p.lowSpeedAirTime}/${p.lowSpeedWallTime}/${p.lowSpeedGroundTime} s (air/wall/ground); ${p.maxDuration} s timeout`,
     ],
     [
-      'Jump release',
-      `+${Math.round(p.jumpVerticalBoost / U)} u/s up, horizontal speed clamped to ${Math.round(p.jumpHorizontalMaxSpeed / U)} u/s`,
+      'Jump',
+      `keeps the rope; within ${p.groundJumpWindow} s of a bite on the ground a full jump, later one hop of +${Math.round(p.jumpVerticalBoost / U)} u/s up`,
     ],
     [
       'Speed loss on release',
-      `arrive, cancel and away: minus ${Math.round(p.detachSpeedLoss / U)} u/s, never below ${Math.round(p.detachSpeedLossMin / U)} u/s`,
+      `arrive and away: minus ${Math.round(p.detachSpeedLoss / U)} u/s, never below ${Math.round(p.detachSpeedLossMin / U)} u/s; letting go by hand keeps it all`,
     ],
   ];
   return ['| Parameter | Value |', '| --- | --- |', ...rows.map(([a, b]) => `| ${a} | ${b} |`)].join('\n');

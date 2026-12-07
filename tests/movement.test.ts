@@ -1,7 +1,9 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { FixedLoop } from '../src/core/loop';
-import { emptyCmd, type MoveCmd } from '../src/sim/movement/mover';
+import { emptyCmd, type MoveCmd, type Mover } from '../src/sim/movement/mover';
+import { type Stance, WEAPONS } from '../src/sim/weapons/defs';
+import { sprintOutTime, WeaponController, WeaponInstance } from '../src/sim/weapons/weapon';
 import { cmd, DT, makeMover, makeWorld, run, secs } from './helpers';
 
 const U = 0.0254;
@@ -270,5 +272,55 @@ describe('determinism', () => {
     }
     expect(results[1].distanceTo(results[0])).toBeLessThan(1e-6);
     expect(results[2].distanceTo(results[0])).toBeLessThan(1e-6);
+  });
+});
+
+describe('sprint and the gun', () => {
+  /** One tick as the game runs it: the gun first (holding the trigger blocks sprint), then the mover. */
+  function step(m: Mover, wc: WeaponController, c: MoveCmd, fire: boolean, onShot = () => {}) {
+    const stance: Stance = m.sprinting ? 'sprint' : !m.onGround ? 'air' : m.crouched || m.state === 'slide' ? 'crouch' : 'walk';
+    const inp = { fireHeld: fire, firePresses: 0, adsHeld: false, reload: false };
+    wc.tick(DT, inp, { stance, sprinting: m.sprinting, handsFree: true }, { yaw: 0, pitch: 0 }, onShot);
+    wc.events.length = 0;
+    m.sprintBlocked = wc.blockSprint;
+    m.tick(c, DT);
+  }
+
+  async function sprinting() {
+    const m = makeMover(await makeWorld());
+    const wc = new WeaponController(3);
+    wc.give(0, WeaponInstance.of('pike'));
+    wc.snapReady();
+    for (let i = 0; i < secs(1.5); i++) step(m, wc, SPRINT, false);
+    expect(m.sprinting).toBe(true);
+    expect(wc.sprintPose).toBe(1);
+    return { m, wc };
+  }
+
+  it('a slide out of a sprint brings the gun up, and it fires mid-slide', async () => {
+    const { m, wc } = await sprinting();
+    step(m, wc, cmd({ fwd: 1, sprint: true, crouch: true, crouchPressed: true }), false);
+    expect(m.state).toBe('slide');
+    expect(m.sprinting).toBe(false);
+    // The trigger is held from the next tick on, with the sprint key still down.
+    let first = 0;
+    for (let i = 1; i <= secs(0.6) && !first; i++) {
+      step(m, wc, cmd({ fwd: 1, sprint: true, crouch: true }), true, () => (first = i));
+      expect(m.sprinting).toBe(false);
+    }
+    expect(first).toBeGreaterThan(0);
+    expect(first * DT).toBeLessThan(sprintOutTime(WEAPONS.pike) + 2 * DT);
+    expect(m.state).toBe('slide');
+  });
+
+  it('a trigger pulled in a sprint jump brings the gun up before landing', async () => {
+    const { m, wc } = await sprinting();
+    step(m, wc, cmd({ fwd: 1, sprint: true, jump: true }), false);
+    expect(m.onGround).toBe(false);
+    let first = 0;
+    for (let i = 1; i <= secs(0.6) && !first; i++) step(m, wc, SPRINT, true, () => (first = i));
+    expect(first).toBeGreaterThan(0);
+    expect(m.sprinting).toBe(false);
+    expect(m.onGround).toBe(false);
   });
 });
