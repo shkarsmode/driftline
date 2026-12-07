@@ -1,7 +1,7 @@
 import { Euler, Quaternion, Vector3 } from 'three';
 import { DEG } from '../core/math';
 import type { PhysicsWorld } from '../sim/physics';
-import { wedgeLocalPoints, type LevelDef, type Prim } from './types';
+import { rockPoints, wedgeLocalPoints, type LevelDef, type Prim } from './types';
 
 /** Create colliders for every level primitive. Shared by the game and the headless tests. */
 export function buildLevelPhysics(phys: PhysicsWorld, level: LevelDef) {
@@ -35,6 +35,9 @@ export function addPrim(phys: PhysicsWorld, prim: Prim) {
       arr[i * 3 + 2] = prim.center[2] - x * s + z * c;
     });
     return phys.addConvexHull(arr, info);
+  }
+  if (prim.kind === 'rock') {
+    return phys.addConvexHull(new Float32Array(rockPoints(prim)), { ...info, surface: prim.surface ?? 'rock' });
   }
   if (prim.kind === 'cylinder') {
     const q = new Quaternion();

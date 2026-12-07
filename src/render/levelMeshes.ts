@@ -16,7 +16,8 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { DEG } from '../core/math';
-import { type LevelDef, type Prim, wedgeLocalPoints } from '../levels/types';
+import { ConvexGeometry } from 'three/examples/jsm/geometries/ConvexGeometry.js';
+import { type LevelDef, type Prim, rockPoints, wedgeLocalPoints } from '../levels/types';
 import { grayboxMaterial } from './materials';
 
 function wedgeGeometry(size: [number, number, number]): BufferGeometry {
@@ -65,6 +66,13 @@ function primGeometry(prim: Prim): BufferGeometry {
       new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (prim.rotY ?? 0) * DEG),
       new Vector3(1, 1, 1),
     );
+  } else if (prim.kind === 'rock') {
+    const pts = rockPoints(prim);
+    const vs: Vector3[] = [];
+    for (let i = 0; i < pts.length; i += 3) vs.push(new Vector3(pts[i], pts[i + 1], pts[i + 2]));
+    g = new ConvexGeometry(vs);
+    // Already in world space; merged meshes need every attribute the boxes have.
+    g.setAttribute('uv', new Float32BufferAttribute(new Array(g.getAttribute('position').count * 2).fill(0), 2));
   } else {
     g = new CylinderGeometry(prim.radius, prim.radius, prim.height, prim.segments ?? 24);
     const q = new Quaternion();
@@ -115,7 +123,7 @@ export function buildLevelMeshes(level: LevelDef): Group {
     const merged = mergeGeometries(geos, false);
     if (!merged) continue;
     merged.computeBoundingSphere();
-    const mesh = new Mesh(merged, grayboxMaterial(key));
+    const mesh = new Mesh(merged, grayboxMaterial(key, level.style));
     mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.name = key;

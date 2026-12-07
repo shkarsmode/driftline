@@ -6,7 +6,7 @@ import { DEG } from '../core/math';
 import { settings } from '../core/settings';
 import { buildLevelPhysics } from '../levels/physicsBuild';
 import { movementLab } from '../levels/movementLab';
-import { Environment } from '../render/environment';
+import { DEFAULT_ENV, Environment } from '../render/environment';
 import { buildLevelMeshes } from '../render/levelMeshes';
 import { Renderer } from '../render/renderer';
 import { buildZiplineMeshes, ZiplineGunView } from '../render/ziplineMeshes';
@@ -88,8 +88,14 @@ const HINTS: Record<string, string> = {
   'Firing range': 'Six weapons, bots from 10 to 300 m, strafers',
 };
 
+export interface LabOptions {
+  /** 'lab' is the Movement Lab course; 'island' is free roam on the battle royale map. */
+  map?: 'lab' | 'island';
+}
+
 /** The Movement Lab: the course, the player, the camera and all measuring tools. */
-export async function startLab(root: HTMLElement) {
+export async function startLab(root: HTMLElement, opts: LabOptions = {}) {
+  const onIsland = opts.map === 'island';
   const boot = document.createElement('div');
   boot.className = 'boot';
   boot.innerHTML = '<div><div class="logo">DRIFTLINE</div><div class="bar"><i></i></div></div>';
@@ -102,18 +108,24 @@ export async function startLab(root: HTMLElement) {
     document.fonts.load('400 14px "Barlow"'),
   ]);
 
-  const level = movementLab();
+  const islandWorld = onIsland ? (await import('../br/islandWorld')).makeIslandWorld() : null;
+  const level = islandWorld ? islandWorld.level : movementLab();
   const phys = new PhysicsWorld(-DEFAULT_MOVE.gravity, 1 / HZ);
-  buildLevelPhysics(phys, level);
+  if (islandWorld) (await import('../br/islandWorld')).addIslandPhysics(phys, islandWorld);
+  else buildLevelPhysics(phys, level);
 
   const canvas = document.createElement('canvas');
   canvas.tabIndex = 0;
   root.appendChild(canvas);
   const scene = new Scene();
-  const camera = new PerspectiveCamera(70, 1, 0.05, 4000);
+  const camera = new PerspectiveCamera(70, 1, 0.05, onIsland ? 6000 : 4000);
   const renderer = new Renderer(canvas, scene, camera);
-  const env = new Environment(scene, renderer.gl);
-  scene.add(buildLevelMeshes(level));
+  const env = new Environment(
+    scene,
+    renderer.gl,
+    islandWorld ? { ...DEFAULT_ENV, fogDensity: 0.00065, shadowExtent: 90, elevation: 34, azimuth: 230 } : DEFAULT_ENV,
+  );
+  scene.add(islandWorld ? islandWorld.meshes : buildLevelMeshes(level));
   const levelLines = level.ziplines.map((z) => new Zipline(new Vector3(...z.a), new Vector3(...z.b), !!z.vertical));
   scene.add(buildZiplineMeshes(levelLines));
 
@@ -196,11 +208,11 @@ export async function startLab(root: HTMLElement) {
   const crosshairEl = hud.querySelector('.crosshair') as HTMLElement;
   const combat = new PlayerCombat(phys, scene, input, look, hud, crosshairEl);
   renderer.setViewmodel(combat.vm.scene, combat.vm.camera);
-  const rangeBots = buildRange(new Vector3(-125, 0, 110));
+  const rangeBots = islandWorld ? [] : buildRange(new Vector3(-125, 0, 110));
   for (const d of rangeBots) scene.add(d.root);
   combat.dummies = rangeBots;
   combat.targets = rangeBots;
-  combat.buildRack(new Vector3(-137, 0.9, 113));
+  if (!islandWorld) combat.buildRack(new Vector3(-137, 0.9, 113));
   // ?weapon=brute&tier=2 (the Armory's "try in the range") starts at the range with it in hand.
   const params = new URLSearchParams(location.search);
   const askedWeapon = params.get('weapon') as WeaponId | null;
