@@ -83,6 +83,8 @@ export interface MoveParams {
   mantleExitSpeed: number;
   mantleMaxAngleDeg: number;
   superglideWindowEnd: number;
+  /** Crouch must follow the mantle jump within this much simulation time (not one frame). */
+  superglideCrouchWindow: number;
   superglideSpeed: number;
   climbSpeedStart: number;
   climbSpeedEnd: number;
@@ -144,19 +146,19 @@ export const DEFAULT_MOVE: MoveParams = {
   slideDecel: u(100),
   slideWantStopDecel: u(400),
   slideAccel: u(50),
-  slideSteerSpeed: u(120),
+  slideSteerSpeed: u(120), // [estimate] not in the research and unused by mover.ts; steering is slideAccel
   slideGravityScale: 1,
   slideEndSpeed: u(125),
   slideStandMaxSpeed: u(350),
   slideJumpMaxSpeed: u(350),
-  slideMaxSpeed: 40,
+  slideMaxSpeed: 40, // [estimate] safety clamp, not from research (no slide cap in the data)
   slideStepLossPerMeter: 10,
   slipSpeed: u(150),
 
   hardLandMin: u(300),
   hardLandMax: u(800),
   hardLandDuration: 1.0,
-  hardLandMinScale: 0.25,
+  hardLandMinScale: 0.25, // [estimate] softened from the datamined 0.0 for a browser game
   hardLandNoSprintFrac: 0.7,
 
   mantleMinHeight: 0.3,
@@ -165,6 +167,8 @@ export const DEFAULT_MOVE: MoveParams = {
   mantleExitSpeed: u(260),
   mantleMaxAngleDeg: 50,
   superglideWindowEnd: 0.15,
+  // [estimate] the one-frame window of a 60 FPS player (RESEARCH 2.9, 7.4): 16.7 ms = two ticks.
+  superglideCrouchWindow: 1 / 60,
   superglideSpeed: u(400),
   climbSpeedStart: u(200),
   climbSpeedEnd: u(50),

@@ -159,6 +159,63 @@ describe('climb and mantle', () => {
   });
 });
 
+describe('superglide and hard landing', () => {
+  /** Mantle onto a 1.6 m box, jump in the last 0.1 s, then crouch `after` ticks later. */
+  async function superglide(after: number) {
+    const phys = await makeWorld([{ kind: 'box', center: [0, 0.8, -6], size: [4, 1.6, 8] }]);
+    const m = makeMover(phys);
+    run(m, cmd({ fwd: 1 }), secs(0.3));
+    m.tick(cmd({ fwd: 1, jump: true }), DT);
+    let guard = 0;
+    while (m.state !== 'mantle' && guard++ < 400) m.tick(cmd({ fwd: 1 }), DT);
+    const run_ = (m as any).mantleRun as { t: number; duration: number };
+    while (run_.duration - run_.t > 0.1) m.tick(cmd({ fwd: 1 }), DT);
+    m.tick(cmd({ fwd: 1, jump: true, jumpHeld: true }), DT);
+    for (let i = 1; i < after; i++) m.tick(cmd({ fwd: 1 }), DT);
+    m.tick(cmd({ fwd: 1, crouch: true, crouchPressed: true }), DT);
+    let glided = false;
+    for (const e of m.events) if (e.type === 'superglide') glided = true;
+    return { m, glided };
+  }
+
+  it('turns a crouch one or two ticks after the mantle jump into a superglide', async () => {
+    for (const after of [1, 2]) {
+      const { m, glided } = await superglide(after);
+      expect(glided, `crouch ${after} ticks after`).toBe(true);
+      expect(m.hSpeed()).toBeGreaterThan(10);
+    }
+  });
+
+  it('misses when the crouch comes later than the 16.7 ms window', async () => {
+    const { glided } = await superglide(3);
+    expect(glided).toBe(false);
+  });
+
+  /** Fall from `h` meters while holding sprint; seconds from touchdown until sprint resumes. */
+  async function sprintBlockAfterFall(h: number) {
+    const phys = await makeWorld();
+    const m = makeMover(phys);
+    m.teleport(new Vector3(0, h, 0));
+    let landed = -1;
+    for (let i = 0; i < secs(4); i++) {
+      m.tick(cmd({ fwd: 1, sprint: true }), DT);
+      if (landed < 0 && m.onGround) landed = i;
+      if (landed >= 0 && m.sprinting) return (i - landed) * DT;
+    }
+    return Infinity;
+  }
+
+  it('blocks sprint for 70% of the slowdown at full strength and less for soft landings', async () => {
+    // Hard landings start at a 300 u (7.6 m) fall and reach full strength at 800 u (20.3 m).
+    const soft = await sprintBlockAfterFall(9);
+    const hard = await sprintBlockAfterFall(24);
+    expect(hard).toBeGreaterThan(0.65);
+    expect(hard).toBeLessThan(0.75);
+    expect(soft).toBeGreaterThan(0.1);
+    expect(soft).toBeLessThan(0.2);
+  });
+});
+
 describe('air', () => {
   it('lurch redirects momentum by at most 0.7 x sprint', async () => {
     const m = makeMover(await makeWorld());

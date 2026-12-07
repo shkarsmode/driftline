@@ -236,8 +236,11 @@ export class Mover {
     this.categorize(cmd, dt);
     this.computeWish(cmd);
 
-    // Superglide: crouch exactly one tick after a jump out of the end of a mantle.
-    if (cmd.crouchPressed && this.tickIndex - this.mantleJumpTick === 1 && !this.onGround) this.doSuperglide(cmd);
+    // Superglide: crouch shortly after (not with) a jump out of the end of a mantle. The window
+    // is simulation time, so it does not shrink at high frame rates (RESEARCH 7.4).
+    const sinceMantleJump = this.tickIndex - this.mantleJumpTick;
+    if (cmd.crouchPressed && sinceMantleJump >= 1 && sinceMantleJump * dt <= p.superglideCrouchWindow + 1e-6 && !this.onGround)
+      this.doSuperglide(cmd);
 
     if (cmd.jump && this.canJump()) this.doJump(cmd);
 
@@ -284,7 +287,9 @@ export class Mover {
     const p = this.p;
     const fwd = yawForward(cmd.yaw, this.v3);
     const angle = this.wishMag > 0 ? Math.acos(Math.max(-1, Math.min(1, fwd.dot(this.wishDir)))) : Math.PI;
-    const landNoSprint = this.landStunTime > p.hardLandDuration * (1 - p.hardLandNoSprintFrac) * this.landStunStrength;
+    // Sprint is blocked for the first 70% of the slowdown, scaled by its strength, so a soft
+    // landing never blocks sprint longer than a full one (RESEARCH 7.4).
+    const landNoSprint = p.hardLandDuration - this.landStunTime < p.hardLandDuration * p.hardLandNoSprintFrac * this.landStunStrength;
     this.sprinting =
       !this.crouched && cmd.sprint && cmd.fwd > 0 && angle <= p.sprintMaxAngleDeg * DEG && !this.sprintBlocked && !landNoSprint;
     let s = this.crouched ? p.crouchSpeed : this.sprinting ? p.sprintSpeed : p.walkSpeed;
@@ -827,8 +832,8 @@ export class Mover {
     }
     this.vel.copy(this.pos).sub(this.prevPos).divideScalar(dt);
     const remaining = m.duration - m.t;
-    // Jumping in the last moments of a mantle hops off the ledge; crouching exactly one
-    // tick later turns that hop into a superglide.
+    // Jumping in the last moments of a mantle hops off the ledge; a crouch within
+    // superglideCrouchWindow after it turns that hop into a superglide.
     if (cmd.jump && remaining <= p.superglideWindowEnd && k >= m.riseFrac) {
       const f = yawForward(cmd.yaw, this.v1);
       this.mantleRun = null;
