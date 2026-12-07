@@ -153,6 +153,8 @@ export class Studio {
   /** Pixels on the right covered by UI; the projection shifts so the object centers in the rest. */
   rightInset = 0;
   leftInset = 0;
+  /** Pixels at the bottom covered by UI; the object is framed in the space above. */
+  bottomInset = 0;
   /** Default camera angle around the object, degrees. */
   defaultAzimuth = 34;
   defaultElevation = 17;
@@ -238,8 +240,9 @@ export class Studio {
     const w = this.renderer.width;
     const h = this.renderer.height;
     const shift = (this.rightInset - this.leftInset) / 2;
-    if (Math.abs(shift) < 1) this.camera.clearViewOffset();
-    else this.camera.setViewOffset(w, h, shift, 0, w, h);
+    const shiftY = this.bottomInset / 2;
+    if (Math.abs(shift) < 1 && shiftY < 1) this.camera.clearViewOffset();
+    else this.camera.setViewOffset(w, h, shift, shiftY, w, h);
     this.camera.updateProjectionMatrix();
     if (this.current) this.refit(false);
   }
@@ -248,9 +251,11 @@ export class Studio {
   private fitDistance(): number {
     const w = this.renderer.width;
     const h = this.renderer.height;
-    const halfV = (this.camera.fov * Math.PI) / 360;
+    // Half angles of the free part of the screen (the whole screen is fov / 2 high).
+    const screenHalfV = (this.camera.fov * Math.PI) / 360;
+    const halfV = Math.atan(Math.tan(screenHalfV) * (Math.max(200, h - this.bottomInset) / h));
     const freeW = Math.max(200, w - this.leftInset - this.rightInset);
-    const halfH = Math.atan(Math.tan(halfV) * (freeW / h));
+    const halfH = Math.atan(Math.tan(screenHalfV) * (freeW / h));
     return (this.radius / Math.sin(Math.min(halfV, halfH * 0.94))) * this.distanceScale;
   }
 

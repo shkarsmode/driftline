@@ -1391,3 +1391,128 @@ body {
     width: 340px;
   }
 }
+
+/* ---------------------------------------------------------------- battle royale: start and pause */
+.br-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 45%, rgba(10, 16, 24, 0.55) 0%, rgba(6, 9, 13, 0.85) 75%);
+  cursor: pointer;
+}
+.br-overlay.on {
+  display: grid;
+}
+.br-card {
+  min-width: 420px;
+  max-width: 560px;
+  padding: 34px 40px 30px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--accent);
+  backdrop-filter: blur(6px);
+  text-align: center;
+}
+.br-logo {
+  font-family: var(--display);
+  font-weight: 800;
+  font-style: italic;
+  font-size: 54px;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+.br-mode {
+  margin-top: 6px;
+  font-family: var(--display);
+  font-weight: 600;
+  font-size: 18px;
+  letter-spacing: 0.32em;
+  color: var(--ink-dim);
+}
+.br-legend {
+  margin: 22px 0 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.br-legend b {
+  font-family: var(--display);
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--accent-2);
+}
+.br-legend span {
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.br-keys {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 18px;
+  margin: 10px 0 24px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--ink-dim);
+}
+.br-keys kbd {
+  display: inline-block;
+  min-width: 26px;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-bottom-width: 2px;
+  border-radius: 3px;
+  font-family: var(--display);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+}
+.br-go {
+  display: block;
+  width: 100%;
+  padding: 12px 0;
+  border: 0;
+  background: var(--accent);
+  color: #10141a;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+}
+.br-go:hover {
+  filter: brightness(1.1);
+}
+.br-set {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 0;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  cursor: pointer;
+}
+.br-set:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.br-leave {
+  display: inline-block;
+  margin-top: 14px;
+  font-family: var(--display);
+  font-size: 14px;
+  letter-spacing: 0.2em;
+  color: var(--ink-dim);
+  text-decoration: none;
+}
+.br-leave:hover {
+  color: var(--ink);
+}

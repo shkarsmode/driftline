@@ -222,7 +222,7 @@ export async function startArmory(root: HTMLElement) {
   ui.className = 'armory';
   ui.innerHTML = `
     <header class="ar-top">
-      <a class="ar-back" href="?mode=lab">← MOVEMENT LAB</a>
+      <div style="display:flex;gap:20px"><a class="ar-back" href="?">← MENU</a><a class="ar-back" href="?mode=lab">MOVEMENT LAB</a></div>
       <div class="ar-brand"><b>DRIFTLINE</b><span>ARMORY</span></div>
     </header>
     <nav class="ar-list"></nav>

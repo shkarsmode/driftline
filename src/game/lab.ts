@@ -27,26 +27,9 @@ import { PlayerCombat } from './combat';
 import { buildRange } from './targetRange';
 import { sfx } from '../audio/sfx';
 import { type WeaponId, WEAPONS } from '../sim/weapons/defs';
+import { HOOK_ICON, ZIPGUN_ICON } from '../ui/abilityIcons';
 
 const HZ = 120;
-
-const HOOK_ICON = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M4.5 37.5 C 8 35.5, 6.5 32, 10.4 30.6" stroke-width="2"/>
-  <g transform="rotate(42 20 20)">
-    <path d="M20 29 V7" stroke-width="2.8"/>
-    <path d="M17.4 10 L20 6.4 L22.6 10" stroke-width="2.4"/>
-    <path d="M20 13.5 C 14 13.5, 11 17, 11.5 22.5 l -2.3 -2.6" stroke-width="2.6"/>
-    <path d="M20 13.5 C 26 13.5, 29 17, 28.5 22.5 l 2.3 -2.6" stroke-width="2.6"/>
-    <circle cx="20" cy="31.6" r="2.4" stroke-width="2.2"/>
-  </g>
-</svg>`;
-
-const ZIPGUN_ICON = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M6 31 L34 11" stroke-width="2.2"/>
-  <path d="M6 35 V27 M3.5 35 H8.5" stroke-width="2.4"/>
-  <path d="M34 11 l-6 1.2 l2.4 3.4 Z" fill="currentColor" stroke-width="1.6"/>
-  <path d="M15 26.5 l3 -1 M21 22.2 l3 -1" stroke-width="2.4"/>
-</svg>`;
 
 function fmtZipline(e: ZiplineEvent): string {
   return e.type === 'mount' ? `zipline on ${e.speed.toFixed(1)} m/s` : `zipline off: ${e.kind}, ${e.speed.toFixed(1)} m/s`;
@@ -208,6 +191,7 @@ export async function startLab(root: HTMLElement, opts: LabOptions = {}) {
   const crosshairEl = hud.querySelector('.crosshair') as HTMLElement;
   const combat = new PlayerCombat(phys, scene, input, look, hud, crosshairEl);
   renderer.setViewmodel(combat.vm.scene, combat.vm.camera);
+  combat.viewmodel.setArms('tether');
   const rangeBots = islandWorld ? [] : buildRange(new Vector3(-125, 0, 110));
   for (const d of rangeBots) scene.add(d.root);
   combat.dummies = rangeBots;
@@ -249,6 +233,7 @@ export async function startLab(root: HTMLElement, opts: LabOptions = {}) {
   };
   menu.onSettings = () => {
     renderer.applySettings();
+    env.applySettings();
     sfx.applyVolume();
     loop.fpsCap = settings.fpsCap;
     if (grapple.p.model !== settings.grappleModel || grapple.p.cooldownMode !== settings.grappleCooldown) {
@@ -425,8 +410,9 @@ export async function startLab(root: HTMLElement, opts: LabOptions = {}) {
     }
     camera.updateMatrixWorld();
     // First person: the rope leaves from just under the view. Photo camera: from the body.
+    combat.viewmodel.grappleOut = grapple.state !== 'idle';
     if (freeCam) handFrom(rig.eye, renderHand);
-    else camera.localToWorld(renderHand.set(0.2, -0.33, -0.3));
+    else if (!combat.viewmodel.ropeWorld(camera, renderHand)) camera.localToWorld(renderHand.set(0.2, -0.33, -0.3));
     grappleView.update(grapple, renderHand, camera.position, alpha, frameDt);
     zipGunView.update(zipGun, alpha, camera.position);
     combat.viewmodel.visible = !freeCam;
