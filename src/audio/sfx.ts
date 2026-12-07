@@ -11,7 +11,7 @@ import type { WeaponId } from '../sim/weapons/defs';
 
 const SR = 44100;
 
-type Rand = () => number;
+export type Rand = () => number;
 
 function mulberry(seed: number): Rand {
   let a = seed >>> 0;
@@ -24,7 +24,7 @@ function mulberry(seed: number): Rand {
   };
 }
 
-function noise(ctx: BaseAudioContext, seconds: number, r: Rand): AudioBuffer {
+export function noise(ctx: BaseAudioContext, seconds: number, r: Rand): AudioBuffer {
   const b = ctx.createBuffer(1, Math.max(1, Math.ceil(seconds * ctx.sampleRate)), ctx.sampleRate);
   const d = b.getChannelData(0);
   for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1;
@@ -32,14 +32,14 @@ function noise(ctx: BaseAudioContext, seconds: number, r: Rand): AudioBuffer {
 }
 
 /** Exponential decay envelope on a gain param: instant attack to `peak` at `t0`. */
-function decay(g: AudioParam, t0: number, peak: number, length: number, attack = 0.0008) {
+export function decay(g: AudioParam, t0: number, peak: number, length: number, attack = 0.0008) {
   g.setValueAtTime(0.0001, 0);
   g.setValueAtTime(0.0001, t0);
   g.linearRampToValueAtTime(peak, t0 + attack);
   g.exponentialRampToValueAtTime(0.0001, t0 + attack + Math.max(0.005, length));
 }
 
-function noiseLayer(
+export function noiseLayer(
   ctx: OfflineAudioContext,
   out: AudioNode,
   r: Rand,
@@ -57,7 +57,7 @@ function noiseLayer(
   src.start(0);
 }
 
-function toneLayer(
+export function toneLayer(
   ctx: OfflineAudioContext,
   out: AudioNode,
   o: { type?: OscillatorType; f0: number; f1?: number; at?: number; gain: number; len: number },
@@ -74,7 +74,7 @@ function toneLayer(
   osc.stop(t0 + o.len + 0.05);
 }
 
-function softClip(ctx: BaseAudioContext, drive: number): WaveShaperNode {
+export function softClip(ctx: BaseAudioContext, drive: number): WaveShaperNode {
   const ws = ctx.createWaveShaper();
   const n = 1024;
   const curve = new Float32Array(n);
@@ -195,7 +195,8 @@ function shotRecipe(p: ShotProfile) {
   };
 }
 
-type Recipe = (ctx: OfflineAudioContext, out: AudioNode, r: Rand) => void;
+/** Draws one sound into an offline context: layers of filtered noise and tones into `out`. */
+export type Recipe = (ctx: OfflineAudioContext, out: AudioNode, r: Rand) => void;
 
 const UI: Record<string, { len: number; recipe: Recipe }> = {
   dry: { len: 0.08, recipe: (c, o, r) => noiseLayer(c, o, r, { type: 'bandpass', freq: 4200, q: 3, gain: 0.5, len: 0.012 }) },
@@ -517,6 +518,15 @@ export class Sfx {
     await Promise.all(jobs);
   }
 
+  /** Render a sound added after the bank was built (see defineSound). */
+  define(name: string) {
+    const u = UI[name];
+    if (!this.building || !u) return;
+    void Promise.all([0, 1].map((v) => render(u.len, u.recipe, 7 + v * 31))).then((b) => {
+      this.buffers.set(name, b);
+    });
+  }
+
   setListener(pos: Vector3, fwd: Vector3, up: Vector3) {
     const l = this.ctx?.listener;
     if (!l) return;
@@ -655,3 +665,12 @@ export class Sfx {
 }
 
 export const sfx = new Sfx();
+
+/**
+ * Add a synthesized one-shot by name (legend kits register theirs when their module loads);
+ * play it with sfx.play(name). Two variations are rendered, as for the built-in sounds.
+ */
+export function defineSound(name: string, len: number, recipe: Recipe) {
+  UI[name] = { len, recipe };
+  sfx.define(name);
+}

@@ -16,6 +16,8 @@ export interface HitTarget {
   /** Team id; shots from the same team pass through (no friendly fire). */
   team: number;
   alive: boolean;
+  /** Out of phase or otherwise not hittable right now (optional). */
+  readonly intangible?: boolean;
   /** Broad phase bounding sphere. */
   center: Vector3;
   radius: number;
@@ -103,7 +105,7 @@ export function raycastTargets(
 ): TargetRayHit | null {
   let best: TargetRayHit | null = null;
   for (const t of targets) {
-    if (!t.alive || t.team === ignoreTeam) continue;
+    if (!t.alive || t.intangible || t.team === ignoreTeam) continue;
     const broad = raySphere(ro, rd, t.center, t.radius + inflate);
     if (broad < 0 || broad > maxDist) continue;
     for (const c of t.capsules) {

@@ -7,6 +7,7 @@ import { type Stance, WEAPONS, type WeaponId } from '../sim/weapons/defs';
 import { type Projectile, type ProjectileHit, Projectiles } from '../sim/weapons/projectiles';
 import { rng } from '../sim/weapons/recoil';
 import { WeaponInstance } from '../sim/weapons/weapon';
+import type { Effect } from './abilities';
 import { Dropship } from './dropship';
 import type { Stack } from './inventory';
 import { Inventory } from './inventory';
@@ -36,6 +37,9 @@ export interface Intent {
   heal: HealId | null;
   /** Downed: hold the down shield up. */
   kdUp: boolean;
+  /** Legend abilities, pressed this tick (the soldier's kit acts on them). */
+  tactical: boolean;
+  ultimate: boolean;
 }
 
 export function emptyIntent(): Intent {
@@ -51,6 +55,8 @@ export function emptyIntent(): Intent {
     revive: -1,
     heal: null,
     kdUp: false,
+    tactical: false,
+    ultimate: false,
   };
 }
 
@@ -107,7 +113,15 @@ export type MatchEvent =
   | { type: 'core'; soldier: Soldier; level: number }
   | { type: 'ring'; round: number; phase: 'wait' | 'close' | 'done' }
   | { type: 'teamOut'; team: Team; placement: number }
-  | { type: 'end'; winner: Team | null };
+  | { type: 'end'; winner: Team | null }
+  /** A legend ability went off (sounds, HUD, the kill feed's tactical icons). */
+  | { type: 'ability'; soldier: Soldier; slot: 'tactical' | 'ultimate' | 'passive'; name: string }
+  /** Anything else a kit wants heard or shown: a named cue at a place ('phaseIn', 'smokePop', 'domeUp', ...). */
+  | { type: 'kit'; soldier: Soldier; name: string; pos?: Vector3 }
+  /** An explosion that dealt area damage. */
+  | { type: 'blast'; owner: Soldier | null; pos: Vector3; radius: number }
+  /** Moved through a rift or similar. */
+  | { type: 'teleport'; soldier: Soldier; from: Vector3; to: Vector3 };
 
 export interface MatchConfig {
   seed: number;
@@ -145,11 +159,14 @@ export class Match {
   readonly controllers = new Map<number, Controller>();
   /** Gunshots of the last moments, for bots to hear: where, when and who. */
   readonly noises: { pos: Vector3; time: number; soldier: Soldier; weapon: WeaponId }[] = [];
+  /** What legend abilities left in the world (smoke, domes, rifts, shells). */
+  readonly effects: Effect[] = [];
   time = 0;
   phase: 'dropship' | 'playing' | 'ended' = 'dropship';
   winner: Team | null = null;
   private feedId = 1;
   private boxId = 1;
+  private effectSeq = 1;
   private readonly intent = emptyIntent();
   private readonly tmp = new Vector3();
   private readonly tmp2 = new Vector3();
@@ -165,8 +182,10 @@ export class Match {
   ) {
     this.rand = rng(cfg.seed);
     this.projectiles = projectiles ?? new Projectiles(phys);
+    this.projectiles.blocker = (p, from, dir, len) => this.shotBlock(p, from, dir, len);
     this.ring = new Ring(this.rand, (x, z) => island.isLand(x, z, 30));
     this.ship = new Dropship(this.rand);
+    this.ship.setLastCall((x, z) => island.isLand(x, z, 50));
     let id = 1;
     for (let t = 0; t < cfg.teams; t++) {
       const team: Team = { id: t + 1, members: [], placement: 0, color: TEAM_COLORS[0] };
@@ -236,10 +255,15 @@ export class Match {
       this.tickSoldier(s, it, dt, c);
     }
 
+    this.tickEffects(dt);
+
     this.projectiles.tick(dt, this.soldiers);
     for (const h of this.projectiles.events) {
       if (h.kind === 'world') this.events.push({ type: 'impact', hit: h });
-      else if (h.target) this.shotHit(h);
+      else if (h.kind === 'shield') {
+        (h.blocker as Effect).onShot?.(this, h);
+        this.events.push({ type: 'impact', hit: h });
+      } else if (h.target) this.shotHit(h);
     }
     this.projectiles.events.length = 0;
     this.projectiles.spawned.length = 0;
@@ -253,7 +277,7 @@ export class Match {
     const m = s.mover;
     if (s.state === 'dropship') {
       m.teleport(this.ship.pos);
-      if ((it.jump && this.ship.doorsOpen) || this.ship.done) {
+      if ((it.jump && this.ship.doorsOpen) || this.ship.mustLeave) {
         s.state = 'skydive';
         s.skydive.start(this.tmp.copy(this.ship.pos).setY(this.ship.pos.y - 4), this.ship.vel);
         this.events.push({ type: 'jump', soldier: s });
@@ -282,6 +306,16 @@ export class Match {
     // Revive a teammate: hold, stay in range, both still on the field.
     this.tickRevive(s, it, dt);
 
+    // Legend abilities: recharge, start, and veto firing while out of phase.
+    s.speedMul = 1;
+    if (s.phased > 0) s.phased = Math.max(0, s.phased - dt);
+    if (s.state !== 'alive') it.tactical = it.ultimate = false;
+    s.kit?.tick(s, this, dt, it);
+    if (s.phased > 0) {
+      it.fire = it.ads = false;
+      it.firePresses = 0;
+    }
+
     // Weapons.
     s.inv.syncReserves(s.wc.slots);
     const before = s.wc.slots.map((w) => w?.reserve ?? 0);
@@ -300,6 +334,7 @@ export class Match {
     });
 
     // Movement (the weapon tick has just set the pose and speed scales fresh).
+    m.speedScale *= s.speedMul;
     if (s.healing) m.speedScale *= HEAL_MOVE_SCALE;
     if (s.healing || s.reviving) it.move.sprint = false;
     if (s.reviving) {
@@ -312,6 +347,7 @@ export class Match {
       it.move.side = 0;
     }
     m.tick(it.move, dt);
+    s.kit?.post?.(s, this, dt);
     this.fellOut(s, dt);
   }
 
@@ -420,6 +456,8 @@ export class Match {
   ) {
     if (!target.alive || amount <= 0) return;
     if (attacker && attacker.team === target.team && attacker !== target) return;
+    // Out of phase: only the ring reaches.
+    if (target.phased > 0 && zone !== 'ring') return;
     if (from) {
       target.incoming.push({ from: from.clone(), at: this.time });
       if (target.incoming.length > 6) target.incoming.shift();
@@ -468,6 +506,8 @@ export class Match {
       // Down if someone on the team can still fight, otherwise straight out.
       const canFight = this.teammates(target).some((m) => m.standing);
       if (canFight) {
+        target.kit?.interrupt?.(target, this);
+        target.phased = 0;
         target.knock(attacker?.id ?? -1);
         if (attacker) attacker.stats.knocks++;
         this.pushFeed('knock', target, attacker, weapon, headshot);
@@ -481,6 +521,8 @@ export class Match {
     if (s.state === 'dead') return;
     // Bleeding out credits whoever knocked them.
     const credited = killer ?? (s.knockedBy >= 0 && kind === 'bleed' ? (this.soldier(s.knockedBy) ?? null) : null);
+    s.kit?.interrupt?.(s, this);
+    s.phased = 0;
     s.state = 'dead';
     s.stats.diedAt = this.time;
     s.healing = null;
@@ -554,7 +596,7 @@ export class Match {
       target.reviveT = 0;
       s.cancelHeal();
     }
-    target.reviveT += dt;
+    target.reviveT += dt * this.reviveScale(s);
     if (target.reviveT >= REVIVE_TIME) {
       target.revive();
       s.reviving = null;
@@ -591,6 +633,84 @@ export class Match {
         const p = s.mover.pos;
         this.damage(s, this.ring.damage, null, 'ring', this.tmp.set(p.x, p.y + 1, p.z), this.tmp2.set(0, -1, 0), null);
       }
+    }
+  }
+
+  // ------------------------------------------------------------------ ability effects
+
+  nextEffectId(): number {
+    return this.effectSeq++;
+  }
+
+  addEffect(e: Effect) {
+    this.effects.push(e);
+  }
+
+  private tickEffects(dt: number) {
+    for (let i = 0; i < this.effects.length; i++) {
+      if (!this.effects[i].tick(this, dt)) {
+        this.effects.splice(i, 1);
+        i--;
+      }
+    }
+  }
+
+  /** Is the sight line from a to b blocked by an effect (smoke)? Bots look through this. */
+  blocksSight(a: Vector3, b: Vector3): boolean {
+    for (const e of this.effects) if (e.blocksSight?.(a, b)) return true;
+    return false;
+  }
+
+  /** Show a soldier to a team through walls for a while. */
+  reveal(target: Soldier, team: number, seconds: number) {
+    if (target.team === team) return;
+    const until = this.time + seconds;
+    if ((target.revealed.get(team) ?? -1) < until) target.revealed.set(team, until);
+  }
+
+  private reviveScale(reviver: Soldier): number {
+    let k = 1;
+    for (const e of this.effects) if (e.reviveScale) k *= e.reviveScale(reviver);
+    return k;
+  }
+
+  private readonly blockNormal = new Vector3();
+
+  private shotBlock(p: Projectile, from: Vector3, dir: Vector3, len: number) {
+    let best = len;
+    let which: Effect | null = null;
+    for (const e of this.effects) {
+      if (!e.blocksShot) continue;
+      const d = e.blocksShot(p, from, dir, best);
+      if (d >= 0 && d < best) {
+        best = d;
+        which = e;
+      }
+    }
+    if (!which) return null;
+    return { distance: best, normal: this.blockNormal.copy(dir).negate(), blocker: which };
+  }
+
+  /**
+   * Area damage from an ability (shells, charges): falls off from `maxDamage` at the center
+   * to `minDamage` at `radius`; cover (the level) between the blast and a soldier stops it.
+   */
+  blast(owner: Soldier | null, pos: Vector3, radius: number, maxDamage: number, minDamage = 0) {
+    this.events.push({ type: 'blast', owner, pos: pos.clone(), radius });
+    const dir = this.tmp2;
+    for (const s of this.soldiers) {
+      if (!s.alive) continue;
+      const c = this.tmp.copy(s.mover.pos).setY(s.mover.pos.y + (s.downed ? 0.3 : 1.0));
+      const d = c.distanceTo(pos);
+      if (d > radius) continue;
+      dir.copy(c).sub(pos);
+      const len = dir.length();
+      if (len > 0.05) {
+        dir.divideScalar(len);
+        if (this.phys.raycast(pos, dir, len - 0.05, groups(0xffff, G_WORLD))) continue;
+      }
+      const amount = maxDamage + (minDamage - maxDamage) * (d / radius);
+      this.damage(s, amount, owner, 'body', c.clone(), dir.clone(), pos);
     }
   }
 
@@ -696,4 +816,5 @@ function resetIntent(it: Intent) {
   it.take = null;
   it.revive = -1;
   it.heal = null;
+  it.tactical = it.ultimate = false;
 }

@@ -4,6 +4,7 @@ import { type Capsule, type HitTarget, humanoidCapsules } from '../sim/combat/hi
 import { Mover } from '../sim/movement/mover';
 import type { PhysicsWorld } from '../sim/physics';
 import { WeaponController } from '../sim/weapons/weapon';
+import type { Kit } from './abilities';
 import { Inventory } from './inventory';
 import { type HealId, ITEMS, KD_SHIELD_HP } from './items';
 import { Skydive } from './skydive';
@@ -79,6 +80,16 @@ export class Soldier implements HitTarget {
   /** Seconds spent in deep water (out of bounds). */
   deepWater = 0;
 
+  // Legend abilities.
+  /** This soldier's legend kit, attached from outside the match (src/legends). */
+  kit: Kit | null = null;
+  /** Seconds left out of phase: bullets pass through, no damage, cannot shoot. */
+  phased = 0;
+  /** Movement multiplier from abilities this tick (the match resets it to 1 before the kit runs). */
+  speedMul = 1;
+  /** Shown to other teams through walls: team id to match time it ends. */
+  readonly revealed = new Map<number, number>();
+
   constructor(
     readonly id: number,
     public team: number,
@@ -101,6 +112,16 @@ export class Soldier implements HitTarget {
 
   get downed() {
     return this.state === 'downed';
+  }
+
+  /** Out of phase: bullets and hit scans pass through. */
+  get intangible() {
+    return this.phased > 0;
+  }
+
+  /** Is this soldier revealed to a team at match time `now`? */
+  revealedTo(team: number, now: number): boolean {
+    return (this.revealed.get(team) ?? -1) > now;
   }
 
   /** Can fight: standing on the island or still in the air. */

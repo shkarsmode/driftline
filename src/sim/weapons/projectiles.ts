@@ -27,7 +27,8 @@ export interface Projectile {
 
 export interface ProjectileHit {
   projectile: Projectile;
-  kind: 'world' | 'target';
+  /** 'shield': stopped by an ability barrier (a dome, a gun shield); `blocker` says which. */
+  kind: 'world' | 'target' | 'shield';
   point: Vector3;
   normal: Vector3;
   /** Path length from the muzzle to the hit. */
@@ -38,7 +39,17 @@ export interface ProjectileHit {
   zone?: HitZone;
   /** Damage after the zone multiplier (before shields). */
   damage: number;
+  /** The barrier that stopped it, for kind 'shield'. */
+  blocker?: unknown;
 }
+
+/** Extra barriers bullets cannot pass (ability shields): where on the segment it stops, or null. */
+export type ShotBlocker = (
+  p: Projectile,
+  from: Vector3,
+  dir: Vector3,
+  len: number,
+) => { distance: number; normal: Vector3; blocker: unknown } | null;
 
 export const MAX_FLIGHT_TIME = 3;
 export const MAX_FLIGHT_DIST = 1500;
@@ -66,6 +77,8 @@ export class Projectiles {
   readonly events: ProjectileHit[] = [];
   /** Projectiles spawned this tick (for tracers and sound). */
   readonly spawned: Projectile[] = [];
+  /** Optional ability barriers, consulted after the level and before characters. */
+  blocker: ShotBlocker | null = null;
   private nextId = 1;
 
   constructor(private readonly phys: PhysicsWorld | null) {}
@@ -148,6 +161,21 @@ export class Projectiles {
         time: p.age - dt + (dt * world.distance) / len,
         surface: world.info.surface,
         damage: 0,
+      };
+    }
+    const shield = this.blocker?.(p, p.prev, dir, bestDist);
+    if (shield && shield.distance < bestDist) {
+      bestDist = shield.distance;
+      hit = {
+        projectile: p,
+        kind: 'shield',
+        point: p.prev.clone().addScaledVector(dir, shield.distance),
+        normal: shield.normal.clone(),
+        distance: p.travelled + shield.distance,
+        time: p.age - dt + (dt * shield.distance) / len,
+        surface: 'glass',
+        damage: zoneDamage(p.def, 'body', p.travelled + shield.distance),
+        blocker: shield.blocker,
       };
     }
     const th = raycastTargets(p.prev, dir, bestDist, targets, hitRadius(p.def, p.age), p.team);
