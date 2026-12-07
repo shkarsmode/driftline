@@ -1,5 +1,16 @@
-import { BoxGeometry, CylinderGeometry, Group, Mesh, type Material, MeshStandardMaterial, Object3D } from 'three';
+import {
+  BoxGeometry,
+  type BufferGeometry,
+  CylinderGeometry,
+  Group,
+  type Material,
+  Matrix4,
+  Mesh,
+  MeshStandardMaterial,
+  Object3D,
+} from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { WEAPONS, type WeaponId } from '../sim/weapons/defs';
 
 /**
@@ -29,6 +40,7 @@ function load(file: string): Promise<Object3D> {
   if (!p) {
     p = loader.loadAsync(`${base}assets/weapons/${file}`).then((g) => {
       const root = g.scene.children.length === 1 ? g.scene.children[0] : g.scene;
+      if (file.endsWith('_world.glb')) bakeParts(root);
       root.traverse((o) => {
         const m = o as Mesh;
         if (m.isMesh) {
@@ -41,6 +53,65 @@ function load(file: string): Promise<Object3D> {
     cache.set(file, p);
   }
   return p;
+}
+
+/**
+ * World models never move their parts (no reload or bolt animation in third person), so they
+ * are baked into one mesh per material: about half the draw calls of the loose parts, for
+ * every gun on the ground and in every soldier's hands. The named empties (grips, muzzle,
+ * sight, ejection port) stay, moved to the root where they were.
+ */
+function bakeParts(root: Object3D) {
+  root.updateMatrixWorld(true);
+  const toRoot = new Matrix4().copy(root.matrixWorld).invert();
+  const byMaterial = new Map<Material, { mesh: Mesh; at: Matrix4 }[]>();
+  const keep: Object3D[] = [];
+  root.traverse((o) => {
+    if (o === root) return;
+    const at = new Matrix4().multiplyMatrices(toRoot, o.matrixWorld);
+    const mesh = o as Mesh;
+    if (mesh.isMesh) {
+      const list = byMaterial.get(mesh.material as Material) ?? [];
+      list.push({ mesh, at });
+      byMaterial.set(mesh.material as Material, list);
+    } else if (o.name) {
+      const empty = new Object3D();
+      empty.name = o.name;
+      at.decompose(empty.position, empty.quaternion, empty.scale);
+      keep.push(empty);
+    }
+  });
+  for (const [material, parts] of byMaterial) {
+    // A mirrored part would turn inside out once baked, and an array of materials has groups:
+    // those stay as they are.
+    const plain = parts.filter((p) => p.at.determinant() > 0 && !Array.isArray(p.mesh.material));
+    const merged = plain.length > 1 ? mergeAll(plain.map((p) => p.mesh.geometry.clone().applyMatrix4(p.at))) : null;
+    if (merged) {
+      const mesh = new Mesh(merged, material);
+      mesh.name = `baked_${material.name}`;
+      keep.push(mesh);
+    }
+    for (const p of parts) {
+      if (merged && plain.includes(p)) continue;
+      const mesh = new Mesh(p.mesh.geometry, p.mesh.material);
+      mesh.name = p.mesh.name;
+      p.at.decompose(mesh.position, mesh.quaternion, mesh.scale);
+      keep.push(mesh);
+    }
+  }
+  root.clear();
+  root.add(...keep);
+}
+
+/** Merge geometries that may differ in attributes or indexing; null when they cannot be merged. */
+function mergeAll(list: BufferGeometry[]): BufferGeometry | null {
+  const names = Object.keys(list[0].attributes).filter((n) => list.every((g) => g.attributes[n]));
+  for (const g of list) {
+    for (const n of Object.keys(g.attributes)) if (!names.includes(n)) g.deleteAttribute(n);
+    g.morphAttributes = {};
+  }
+  const indexed = list.every((g) => g.index);
+  return mergeGeometries(indexed ? list : list.map((g) => (g.index ? g.toNonIndexed() : g)), false);
 }
 
 /** First-person (`fp`) or world model; falls back to a blocky stand-in when the file is missing. */

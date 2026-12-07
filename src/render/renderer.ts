@@ -68,6 +68,11 @@ export class Renderer {
     this.aoPass.configuration.intensity = 2.2;
     this.aoPass.configuration.halfRes = true;
     this.aoPass.configuration.gammaCorrection = false;
+    // N8AO turns on its transparency mode when it sees any transparent material. That mode
+    // draws the scene twice more and walks it five times a frame (about 60 extra draw calls in
+    // a busy street) to keep AO off glows and smoke, a difference that is hard to see.
+    (this.aoPass as unknown as { autoDetectTransparency: boolean }).autoDetectTransparency = false;
+    this.aoPass.configuration.transparencyAware = false;
     this.composer.addPass(this.aoPass);
 
     // Bloom only for genuinely bright pixels (sun glints, emissives), not a veil over the frame.
@@ -123,7 +128,9 @@ export class Renderer {
   applySettings() {
     const s = settings;
     this.gl.shadowMap.enabled = s.shadows !== 'off';
-    this.aoPass.enabled = s.ambientOcclusion;
+    // AO is the other big cost: off on low, fewer samples on medium, full resolution on ultra.
+    this.aoPass.enabled = s.ambientOcclusion && s.quality !== 'low';
+    this.aoPass.setQualityMode(s.quality === 'ultra' ? 'High' : s.quality === 'high' ? 'Medium' : 'Performance');
     this.aoPass.configuration.halfRes = s.quality !== 'ultra';
     this.bloom.blendMode.opacity.value = s.bloom ? 1 : 0;
     this.resize();

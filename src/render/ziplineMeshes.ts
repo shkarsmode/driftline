@@ -1,5 +1,6 @@
 import {
   BoxGeometry,
+  type BufferGeometry,
   CatmullRomCurve3,
   ConeGeometry,
   CylinderGeometry,
@@ -10,6 +11,7 @@ import {
   TubeGeometry,
   Vector3,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ZiplineGun } from '../sim/abilities/ziplineGun';
 import type { Zipline } from '../sim/movement/zipline';
 
@@ -58,32 +60,40 @@ const UP = new Vector3(0, 1, 0);
 const FWD = new Vector3(0, 0, 1);
 
 /** The cable as a tube that follows the same sag the riders follow. */
-function cable(line: Zipline, radius: number) {
+function cableGeometry(line: Zipline, radius: number) {
   const n = line.vertical ? 2 : 16;
   const pts = Array.from({ length: n + 1 }, (_, i) => line.point(i / n));
-  const geo = new TubeGeometry(new CatmullRomCurve3(pts), line.vertical ? 1 : 32, radius, 6, false);
-  const m = new Mesh(geo, cableMat);
+  return new TubeGeometry(new CatmullRomCurve3(pts), line.vertical ? 1 : 32, radius, 6, false);
+}
+
+function cable(line: Zipline, radius: number) {
+  const m = new Mesh(cableGeometry(line, radius), cableMat);
   m.castShadow = true;
   return m;
 }
 
-/** Level zipline: cable and two orange anchor housings. */
-export function buildZiplineMesh(line: Zipline): Group {
-  const g = new Group();
-  g.add(cable(line, 0.018));
-  for (const end of [line.a, line.b]) {
-    const h = new Mesh(new BoxGeometry(0.22, 0.3, 0.22), anchorMat);
-    h.position.copy(end);
-    h.castShadow = true;
-    g.add(h);
-  }
-  return g;
-}
-
+/**
+ * The level's lines, which never change: a cable each and two orange anchor housings, with
+ * every cable in one mesh and every housing in another (two draw calls for the whole map).
+ */
 export function buildZiplineMeshes(lines: Zipline[]): Group {
   const g = new Group();
   g.name = 'ziplines';
-  for (const l of lines) g.add(buildZiplineMesh(l));
+  if (!lines.length) return g;
+  const anchor = new BoxGeometry(0.22, 0.3, 0.22);
+  const cables = mergeGeometries(lines.map((l) => cableGeometry(l, 0.018)));
+  const anchors = mergeGeometries(
+    lines.flatMap((l) => [l.a, l.b].map((end) => anchor.clone().translate(end.x, end.y, end.z) as BufferGeometry)),
+  );
+  for (const [geo, mat] of [
+    [cables, cableMat],
+    [anchors, anchorMat],
+  ] as const) {
+    if (!geo) continue;
+    const m = new Mesh(geo, mat);
+    m.castShadow = true;
+    g.add(m);
+  }
   return g;
 }
 
