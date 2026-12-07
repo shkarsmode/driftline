@@ -1,0 +1,134 @@
+import {
+  CanvasTexture,
+  Color,
+  LinearMipmapLinearFilter,
+  type Material,
+  MeshStandardMaterial,
+  RepeatWrapping,
+  SRGBColorSpace,
+  type Texture,
+} from 'three';
+
+/**
+ * Graybox materials: a procedural meter grid mapped triplanar in world space, so every
+ * surface reads distance and speed at a glance regardless of how a primitive is rotated.
+ */
+
+function gridTexture(base: string, line: string, accent: string): Texture {
+  const size = 512;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const g = c.getContext('2d')!;
+  g.fillStyle = base;
+  g.fillRect(0, 0, size, size);
+  // Subtle noise so large flat areas do not look like plastic.
+  const img = g.getImageData(0, 0, size, size);
+  for (let i = 0; i < img.data.length; i += 4) {
+    const n = (Math.random() - 0.5) * 10;
+    img.data[i] += n;
+    img.data[i + 1] += n;
+    img.data[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+  // Quarter-meter lines (texture covers 1 m).
+  g.strokeStyle = line;
+  g.globalAlpha = 0.35;
+  g.lineWidth = 2;
+  for (let i = 1; i < 4; i++) {
+    const p = (i * size) / 4;
+    g.beginPath();
+    g.moveTo(p, 0);
+    g.lineTo(p, size);
+    g.moveTo(0, p);
+    g.lineTo(size, p);
+    g.stroke();
+  }
+  // Meter border.
+  g.globalAlpha = 0.9;
+  g.lineWidth = 6;
+  g.strokeStyle = accent;
+  g.strokeRect(0, 0, size, size);
+  g.globalAlpha = 1;
+  const tex = new CanvasTexture(c);
+  tex.colorSpace = SRGBColorSpace;
+  tex.wrapS = tex.wrapT = RepeatWrapping;
+  tex.minFilter = LinearMipmapLinearFilter;
+  tex.anisotropy = 16;
+  return tex;
+}
+
+function triplanar(mat: MeshStandardMaterial, tex: Texture, scale: number) {
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.triMap = { value: tex };
+    shader.uniforms.triScale = { value: scale };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vTriPos;\nvarying vec3 vTriNormal;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vec4 triWorld = modelMatrix * vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          triWorld = modelMatrix * instanceMatrix * vec4(transformed, 1.0);
+        #endif
+        vTriPos = triWorld.xyz;
+        vTriNormal = normalize(mat3(modelMatrix) * objectNormal);`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        '#include <common>\nuniform sampler2D triMap;\nuniform float triScale;\nvarying vec3 vTriPos;\nvarying vec3 vTriNormal;',
+      )
+      .replace(
+        '#include <map_fragment>',
+        `vec3 triN = normalize(vTriNormal);
+        vec3 bw = pow(abs(triN), vec3(6.0));
+        bw /= (bw.x + bw.y + bw.z);
+        vec3 tx = texture2D(triMap, vTriPos.zy * triScale).rgb;
+        vec3 ty = texture2D(triMap, vTriPos.xz * triScale).rgb;
+        vec3 tz = texture2D(triMap, vTriPos.xy * triScale).rgb;
+        diffuseColor.rgb *= tx * bw.x + ty * bw.y + tz * bw.z;`,
+      );
+  };
+  mat.customProgramCacheKey = () => 'triplanar';
+  return mat;
+}
+
+interface GrayboxSpec {
+  base: string;
+  line: string;
+  accent: string;
+  roughness: number;
+  metalness?: number;
+}
+
+const SPECS: Record<string, GrayboxSpec> = {
+  floor: { base: '#a9adb1', line: '#5b6066', accent: '#474c52', roughness: 0.9 },
+  wall: { base: '#7c8189', line: '#3c4148', accent: '#2f343a', roughness: 0.85 },
+  dark: { base: '#4a5059', line: '#262a30', accent: '#1d2025', roughness: 0.8 },
+  orange: { base: '#d9743a', line: '#8a3f17', accent: '#6e3010', roughness: 0.7 },
+  blue: { base: '#4f86c9', line: '#24507f', accent: '#1b3c62', roughness: 0.75 },
+  yellow: { base: '#e1bd45', line: '#8f7217', accent: '#6e5710', roughness: 0.7 },
+  green: { base: '#5ea36a', line: '#2f6139', accent: '#244a2b', roughness: 0.85 },
+  white: { base: '#d8dadc', line: '#8d9196', accent: '#6c7075', roughness: 0.85 },
+  metal: { base: '#8f969e', line: '#50565d', accent: '#3d4247', roughness: 0.45, metalness: 0.6 },
+};
+
+const cache = new Map<string, Material>();
+
+export function grayboxMaterial(key = 'floor'): Material {
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const spec = SPECS[key] ?? SPECS.floor;
+  const tex = gridTexture(spec.base, spec.line, spec.accent);
+  const mat = new MeshStandardMaterial({
+    // The grid textures are authored a little dark; this lifts them to concrete-like albedo.
+    color: new Color().setScalar(1.4),
+    roughness: spec.roughness,
+    metalness: spec.metalness ?? 0,
+    envMapIntensity: 0.9,
+  });
+  triplanar(mat, tex, 1);
+  mat.name = `graybox:${key}`;
+  cache.set(key, mat);
+  return mat;
+}

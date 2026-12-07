@@ -12,6 +12,8 @@ export class FixedLoop {
   /** Optional frame limiter for testing (0 = uncapped, follows display refresh). */
   fpsCap = 0;
   maxTicksPerFrame = 12;
+  /** Runs at the start of every frame, before any tick (apply mouse look here). */
+  beforeTicks?: (frameDt: number) => void;
   private acc = 0;
   private last = 0;
   private lastPresented = 0;
@@ -63,6 +65,7 @@ export class FixedLoop {
     }
     const frameDt = (now - this.last) / 1000;
     this.last = now;
+    this.beforeTicks?.(frameDt);
     const alpha = this.advance(frameDt);
     this.onFrame(alpha, frameDt);
   };

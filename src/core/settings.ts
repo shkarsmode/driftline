@@ -7,8 +7,10 @@ export interface Settings {
   invertY: boolean;
   /** Field of view on the 4:3 horizontal basis most competitive shooters use (70 to 110). */
   fov: number;
-  /** Extra FOV kick during sprint and speed abilities. */
+  /** Slide and ability FOV changes. */
   fovAbilityScaling: boolean;
+  /** Sprint head bob and tilt, 0 to 1. */
+  viewShake: number;
   sprintMode: 'hold' | 'toggle' | 'auto';
   crouchMode: 'hold' | 'toggle';
   masterVolume: number;
@@ -63,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   invertY: false,
   fov: 104,
   fovAbilityScaling: true,
+  viewShake: 0.5,
   sprintMode: 'hold',
   crouchMode: 'hold',
   masterVolume: 0.8,
