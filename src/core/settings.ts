@@ -4,6 +4,8 @@ export interface Settings {
   sensitivity: number;
   /** Multiplier applied on top of the zoom-ratio scaling while aiming down sights. */
   adsMultiplier: number;
+  /** Hold or toggle to aim down sights. */
+  adsMode: 'hold' | 'toggle';
   invertY: boolean;
   /** Field of view on the 4:3 horizontal basis most competitive shooters use (70 to 110). */
   fov: number;
@@ -30,6 +32,8 @@ export interface Settings {
   grappleCooldown: 'charges' | 'distance';
   /** Lab: abilities recharge ten times faster. */
   labFastCooldowns: boolean;
+  /** Lab: tier of weapons taken from the bench (0 basic .. 3 epic). */
+  labWeaponTier: number;
   bindings: Record<string, string[]>;
 }
 
@@ -68,6 +72,7 @@ export const DEFAULT_BINDINGS: Record<string, string[]> = {
 export const DEFAULT_SETTINGS: Settings = {
   sensitivity: 1.6,
   adsMultiplier: 1.0,
+  adsMode: 'hold',
   invertY: false,
   fov: 104,
   fovAbilityScaling: true,
@@ -88,6 +93,7 @@ export const DEFAULT_SETTINGS: Settings = {
   grappleModel: 'pull',
   grappleCooldown: 'charges',
   labFastCooldowns: true,
+  labWeaponTier: 3,
   bindings: DEFAULT_BINDINGS,
 };
 

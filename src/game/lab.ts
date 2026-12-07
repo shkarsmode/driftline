@@ -23,6 +23,9 @@ import { LabMenu } from '../ui/labMenu';
 import { CameraRig } from './cameraRig';
 import { PlayerInput } from './playerInput';
 import { Telemetry } from './telemetry';
+import { PlayerCombat } from './combat';
+import { buildRange } from './targetRange';
+import { sfx } from '../audio/sfx';
 
 const HZ = 120;
 
@@ -81,6 +84,7 @@ const HINTS: Record<string, string> = {
   'Wall bounce': 'Wall kicks and tap-strafes',
   'Grapple park': 'Towers, a beam to swing under, ziplines',
   'Tower roof': '28 m drop for the hard landing',
+  'Firing range': 'Six weapons, bots from 10 to 300 m, strafers',
 };
 
 /** The Movement Lab: the course, the player, the camera and all measuring tools. */
@@ -187,6 +191,17 @@ export async function startLab(root: HTMLElement) {
   const overlay = new DevOverlay(root);
   overlay.setVisible(settings.showDevOverlay);
 
+  // Weapons, the firing range and the bench.
+  const crosshairEl = hud.querySelector('.crosshair') as HTMLElement;
+  const combat = new PlayerCombat(phys, scene, input, look, hud, crosshairEl);
+  renderer.setViewmodel(combat.vm.scene, combat.vm.camera);
+  const rangeBots = buildRange(new Vector3(-125, 0, 110));
+  for (const d of rangeBots) scene.add(d.root);
+  combat.dummies = rangeBots;
+  combat.targets = rangeBots;
+  combat.buildRack(new Vector3(-137, 0.9, 113));
+  combat.equipDefault();
+
   const stations = level.stations ?? [{ name: 'Spawn', pos: level.spawn.pos, yaw: level.spawn.yaw }];
   let stationIndex = 0;
   const goStation = (i: number) => {
@@ -209,10 +224,12 @@ export async function startLab(root: HTMLElement) {
   );
   menu.onPlay = (i) => {
     if (i !== null) goStation(i);
+    sfx.unlock();
     input.lock();
   };
   menu.onSettings = () => {
     renderer.applySettings();
+    sfx.applyVolume();
     loop.fpsCap = settings.fpsCap;
     if (grapple.p.model !== settings.grappleModel || grapple.p.cooldownMode !== settings.grappleCooldown) {
       grapple.setParams({
@@ -227,6 +244,7 @@ export async function startLab(root: HTMLElement) {
   };
   menu.show();
   canvas.addEventListener('click', () => {
+    sfx.unlock();
     if (!input.locked) input.lock();
   });
 
@@ -241,6 +259,11 @@ export async function startLab(root: HTMLElement) {
     tactical?: boolean;
     /** Press the ultimate (zipline gun) key on the first tick of the step. */
     ultimate?: boolean;
+    /** Hold the trigger / aim for the whole step. */
+    fire?: boolean;
+    ads?: boolean;
+    /** Press reload on the first tick. */
+    reload?: boolean;
   }
   const script: { step: ScriptStep; ticks: number; started: boolean }[] = [];
   let scriptDone: (() => void) | null = null;
@@ -265,6 +288,7 @@ export async function startLab(root: HTMLElement) {
       toggleRecord();
     } else if (devKey('devReset', code)) {
       goStation(stationIndex);
+      combat.resetRange();
     } else if (devKey('devCapture', code)) {
       captureRequest = `docs/showcase/lab-${stamp()}.png`;
     }
@@ -296,6 +320,7 @@ export async function startLab(root: HTMLElement) {
         head.started = true;
         if (head.step.tactical) tactical = true;
         if (head.step.ultimate) ultimate = true;
+        if (head.step.reload) combat.forceReload = true;
         if (head.step.yaw !== undefined) look.yaw = head.step.yaw * DEG;
         if (head.step.pitch !== undefined) look.pitch = head.step.pitch * DEG;
         cmd.yaw = look.yaw;
@@ -319,8 +344,17 @@ export async function startLab(root: HTMLElement) {
     }
     // Grapple input: Q fires (or lets go after 0.5 s), crouch or fire drops the rope.
     if (tactical) grapple.activate(eyePos(tmpEye), aimDir(tmpAim));
-    if (input.consumePressed('fire') > 0 && grapple.state !== 'idle') grapple.cancel();
+    let firePresses = input.consumePressed('fire');
+    if (firePresses > 0 && grapple.state !== 'idle') {
+      grapple.cancel();
+      firePresses = 0;
+    }
     if (cmd.crouchPressed && grapple.attached) grapple.cancel();
+    // Weapons: before the mover so ADS slow and the sprint block apply this tick.
+    combat.handsBusy = grapple.state !== 'idle';
+    combat.forceFire = !!head?.step.fire;
+    combat.forceAds = !!head?.step.ads;
+    if (combat.tick(dt, mover, firePresses, mover.t)) cmd.use = false;
     // Ziplines: the use key grabs one in reach (it drops the grapple); Z fires the zipline gun.
     if (rider.update(cmd, eyePos(tmpEye), aimDir(tmpAim)) && grapple.state !== 'idle') grapple.cancel();
     if (ultimate) zipGun.fire(eyePos(tmpEye), aimDir(tmpAim));
@@ -363,6 +397,7 @@ export async function startLab(root: HTMLElement) {
     const rollTarget = grapple.cameraRoll(look.yaw) + (rider.riding ? rider.roll : 0);
     grappleRoll += (rollTarget - grappleRoll) * (1 - Math.exp(-8 * frameDt));
     rig.abilityRoll = grappleRoll;
+    combat.beforeCamera(alpha, rig);
     rig.update(mover, look, alpha, frameDt);
     if (freeCam) {
       camera.position.copy(freeCam.pos);
@@ -374,6 +409,17 @@ export async function startLab(root: HTMLElement) {
     else camera.localToWorld(renderHand.set(0.2, -0.33, -0.3));
     grappleView.update(grapple, renderHand, camera.position, alpha, frameDt);
     zipGunView.update(zipGun, alpha, camera.position);
+    combat.viewmodel.visible = !freeCam;
+    combat.render(
+      frameDt,
+      alpha,
+      camera,
+      mover,
+      env.sunDir,
+      !freeCam && hud.style.display !== 'none',
+      renderer.width,
+      renderer.height,
+    );
     env.follow(freeCam ? freeCam.pos : rig.eye);
     tel.setResolution(renderer.width, renderer.height);
     renderer.render(frameDt);
@@ -405,7 +451,10 @@ export async function startLab(root: HTMLElement) {
       }
       simTick(dt);
     },
-    renderFrame,
+    // While paused by automation only advance() draws, so captures show the exact stepped frame.
+    (alpha, frameDt) => {
+      if (!paused) renderFrame(alpha, frameDt);
+    },
   );
   function updateGrappleHud() {
     const ch = grapple.charges;
@@ -431,9 +480,19 @@ export async function startLab(root: HTMLElement) {
     ultEl.dataset.state = zipGun.state !== 'idle' ? 'active' : uc.ready ? 'ready' : 'cooldown';
     ultFill.style.setProperty('--p', (uc.count > 0 ? 1 : uc.progress).toFixed(3));
     ultCd.textContent = uc.count > 0 ? '' : `${Math.floor(uc.progress * 100)}%`;
-    promptEl.classList.toggle('on', !rider.riding && rider.canMount() && !freeCam && !!rider.findUsable(eyePos(tmpEye)));
+    const bench = combat.focusName;
+    const zipOk = !rider.riding && rider.canMount() && !!rider.findUsable(eyePos(tmpEye));
+    const promptText = bench ? `<b>E</b>TAKE ${bench}` : '<b>E</b>ZIPLINE';
+    if (promptEl.innerHTML !== promptText) promptEl.innerHTML = promptText;
+    promptEl.classList.toggle('on', !freeCam && (!!bench || zipOk));
+    const wcs = combat.wc;
+    const wdef = wcs.def;
+    const st = combat.stats;
+    const weaponRow = wdef
+      ? `<div class="row"><span>WEAPON</span><b>${wdef.name}</b><span>${wcs.phase.toUpperCase()}</span><span>SPREAD</span><b>${wcs.spread.toFixed(2)}</b><em>deg</em><span>ADS</span><b>${wcs.ads.toFixed(2)}</b><span>KICK</span><b>${((wcs.recoil.pitch * 180) / Math.PI).toFixed(2)}</b><em>deg</em></div><div class="row"><span>SHOTS</span><b>${st.shots}</b><span>HITS</span><b>${st.hits}</b><span>HEAD</span><b>${st.heads}</b><span>DMG</span><b>${Math.round(st.damage)}</b><span>BULLETS</span><b>${combat.projectiles.active}</b></div>`
+      : '';
     const t = grapple.attachedFor();
-    overlay.extra = `<div class="row"><span>GRAPPLE</span><b class="${grapple.attached ? 'ok' : ''}">${grapple.state.toUpperCase()}</b>${
+    overlay.extra = `${weaponRow}<div class="row"><span>GRAPPLE</span><b class="${grapple.attached ? 'ok' : ''}">${grapple.state.toUpperCase()}</b>${
       grapple.attached
         ? `<span>ROPE</span><b>${grapple.distance.toFixed(1)}</b><em>m</em><span>T</span><b>${t.toFixed(2)}</b><em>s</em>`
         : `<span>CHARGES</span><b>${ch.count}/${ch.max}</b>${ch.count < ch.max && ch.pending < 1000 ? `<em>${ch.pending.toFixed(1)} s</em>` : ''}`
@@ -452,6 +511,8 @@ export async function startLab(root: HTMLElement) {
 
   // Automation hooks for playtests and captures from the browser console or test harness.
   (window as any).__driftline = {
+    combat,
+    rangeBots,
     mover,
     grapple,
     rider,

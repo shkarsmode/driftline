@@ -134,6 +134,26 @@ export function movementLab(): LevelDef {
   // ramp to launch from
   prims.push({ kind: 'wedge', center: [-30, 1.5, 40], size: [8, 3, 12], rotY: 0, mat: 'blue' });
 
+  // ---------------------------------------------------------------- firing range
+  // Firing line at z = 110 on x = -125, targets down -Z out to 300 m, weapon bench on the left.
+  const RX = -125;
+  const RZ = 110;
+  label('FIRING RANGE', [RX, 6.5, RZ + 6], 1.2);
+  box([RX, 0.004, RZ + 0.4], [46, 0.008, 0.3], 'orange', { noCollide: true });
+  for (const d of [10, 20, 35, 50, 75, 100, 150, 200, 300]) {
+    box([RX, 0.004, RZ - d], [46, 0.008, 0.12], 'white', { noCollide: true });
+    label(`${d} m`, [RX - 24.5, 1.4, RZ - d], d >= 150 ? 1.2 : 0.7);
+  }
+  box([RX, 9, RZ - 306], [70, 18, 3], 'dark');
+  box([RX - 34, 3, RZ - 150], [1, 6, 300], 'dark');
+  box([RX + 34, 3, RZ - 150], [1, 6, 300], 'dark');
+  // Low cover to peek from.
+  box([RX - 9, 0.55, RZ - 4], [3, 1.1, 0.6], 'white');
+  box([RX + 10, 0.6, RZ - 7], [0.6, 1.2, 3], 'white');
+  // Weapon bench.
+  box([RX - 12, 0.45, RZ + 3], [11, 0.9, 1.1], 'white');
+  label('WEAPON BENCH  E TO TAKE', [RX - 12, 2.2, RZ + 3], 0.5);
+
   ziplines.push({ a: [-22, 20.4, 64.5], b: [16, 28.4, 81] });
   ziplines.push({ a: [-4, 16.4, 106.5], b: [32, 12.4, 115.5] });
   ziplines.push({ a: [-36.6, 0.2, 118], b: [-36.6, 29.6, 118], vertical: true });
@@ -154,6 +174,7 @@ export function movementLab(): LevelDef {
       { name: 'Wall bounce', pos: [6, 0.1, -20], yaw: 0 },
       { name: 'Grapple park', pos: [0, 0.1, 45], yaw: Math.PI },
       { name: 'Tower roof', pos: [16, 28.2, 86], yaw: Math.PI },
+      { name: 'Firing range', pos: [-119, 0.1, 114], yaw: 0 },
     ],
   };
 }

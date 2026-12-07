@@ -159,7 +159,9 @@ body {
   height: 26px;
   opacity: 0;
   transform: scale(1.35);
-  transition: opacity 0.08s, transform 0.08s;
+  transition:
+    opacity 0.08s,
+    transform 0.08s;
   background:
     linear-gradient(var(--accent-2), var(--accent-2)) left top / 7px 2px no-repeat,
     linear-gradient(var(--accent-2), var(--accent-2)) left top / 2px 7px no-repeat,
@@ -666,4 +668,236 @@ body {
 }
 .play:hover {
   filter: brightness(1.1);
+}
+
+/* ------------------------------------------------------------------ weapon HUD */
+.whud {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.wpanel {
+  --tier: #e8ecef;
+  position: absolute;
+  right: 3.2%;
+  bottom: 6.5%;
+  min-width: 210px;
+  padding: 10px 16px 10px 18px;
+  font-family: var(--display);
+  color: var(--ink);
+  background: linear-gradient(90deg, rgba(10, 14, 20, 0) 0%, rgba(10, 14, 20, 0.62) 22%);
+  border-right: 3px solid var(--tier);
+  text-align: right;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.wtop {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+}
+.wtier {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--tier);
+}
+.ammo-ico svg {
+  width: 9px;
+  height: 15px;
+  fill: currentColor;
+  display: block;
+}
+.wammo {
+  margin-top: 2px;
+  line-height: 1;
+}
+.wammo .mag {
+  font-size: 46px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.wammo .res {
+  margin-left: 8px;
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--ink-dim);
+}
+.wpanel[data-ammo='low'] .mag {
+  color: var(--accent-2);
+}
+.wpanel[data-ammo='empty'] .mag {
+  color: #ff4b4b;
+}
+.wother {
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  color: var(--ink-faint);
+}
+.wother:not(:empty)::before {
+  content: '2 \00a0';
+  color: var(--ink-faint);
+}
+
+/* Crosshair spread ticks: --gap is half the cone in pixels. */
+.crosshair .spread {
+  --gap: 8px;
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.crosshair .spread i {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.85);
+}
+.crosshair .spread .l,
+.crosshair .spread .r {
+  width: 9px;
+  height: 2px;
+  top: -1px;
+}
+.crosshair .spread .t,
+.crosshair .spread .b {
+  width: 2px;
+  height: 9px;
+  left: -1px;
+}
+.crosshair .spread .l {
+  right: var(--gap);
+}
+.crosshair .spread .r {
+  left: var(--gap);
+}
+.crosshair .spread .t {
+  bottom: var(--gap);
+}
+.crosshair .spread .b {
+  top: var(--gap);
+}
+
+/* Hit marker: four diagonal ticks; head hits orange, kills red and larger. */
+.crosshair .hitmark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+.crosshair .hitmark.on {
+  opacity: 1;
+  animation: hm-pop 0.16s ease-out;
+}
+.crosshair .hitmark i {
+  position: absolute;
+  width: 8px;
+  height: 2px;
+  background: #fff;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.9);
+}
+.crosshair .hitmark i:nth-child(1) {
+  transform: translate(-13px, -9px) rotate(45deg);
+}
+.crosshair .hitmark i:nth-child(2) {
+  transform: translate(5px, -9px) rotate(-45deg);
+}
+.crosshair .hitmark i:nth-child(3) {
+  transform: translate(-13px, 7px) rotate(-45deg);
+}
+.crosshair .hitmark i:nth-child(4) {
+  transform: translate(5px, 7px) rotate(45deg);
+}
+.crosshair .hitmark[data-kind='head'] i {
+  background: var(--accent-2);
+  width: 10px;
+}
+.crosshair .hitmark[data-kind='kill'] i {
+  background: #ff3b3b;
+  width: 12px;
+  height: 3px;
+}
+@keyframes hm-pop {
+  from {
+    transform: scale(1.5);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Reload progress ring under the crosshair. */
+.crosshair .reload-ring {
+  --p: 0;
+  position: absolute;
+  left: -16px;
+  top: -16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: conic-gradient(rgba(255, 255, 255, 0.85) calc(var(--p) * 1turn), rgba(255, 255, 255, 0.12) 0);
+  -webkit-mask: radial-gradient(circle, transparent 13px, #000 14px);
+  mask: radial-gradient(circle, transparent 13px, #000 14px);
+}
+
+/* Damage numbers. */
+.dmgnums {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.dmg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-family: var(--display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.9),
+    0 0 6px rgba(0, 0, 0, 0.45);
+  font-variant-numeric: tabular-nums;
+  will-change: transform, opacity;
+}
+.dmg.crit {
+  font-size: 27px;
+}
+.dmg.crit::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 4px;
+  vertical-align: 4px;
+  background: var(--accent-2);
+  transform: rotate(45deg);
+}
+.dmg.pop {
+  animation: dmg-pop 0.18s ease-out;
+}
+@keyframes dmg-pop {
+  from {
+    scale: 1.35;
+  }
+  to {
+    scale: 1;
+  }
+}
+
+/* Scope overlay for magnified sights. */
+.scope {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.scope.on {
+  opacity: 1;
+}
+.scope svg {
+  width: 100%;
+  height: 100%;
 }

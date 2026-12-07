@@ -15,6 +15,24 @@ const FIELDS: Field[] = [
   { key: 'fov', label: 'Field of view', type: 'range', min: 70, max: 110, step: 1, fmt: (v) => v.toFixed(0) },
   { key: 'invertY', label: 'Invert look', type: 'toggle' },
   {
+    key: 'adsMultiplier',
+    label: 'ADS sensitivity',
+    type: 'range',
+    min: 0.3,
+    max: 2,
+    step: 0.05,
+    fmt: (v) => `x${v.toFixed(2)}`,
+  },
+  {
+    key: 'adsMode',
+    label: 'Aim down sights',
+    type: 'select',
+    options: [
+      ['hold', 'Hold'],
+      ['toggle', 'Toggle'],
+    ],
+  },
+  {
     key: 'sprintMode',
     label: 'Sprint',
     type: 'select',
@@ -53,6 +71,17 @@ const FIELDS: Field[] = [
     ],
   },
   { key: 'labFastCooldowns', label: 'Fast ability recharge (lab)', type: 'toggle' },
+  {
+    key: 'labWeaponTier',
+    label: 'Bench weapon tier',
+    type: 'select',
+    options: [
+      [0, 'Basic'],
+      [1, 'Common'],
+      [2, 'Rare'],
+      [3, 'Epic'],
+    ],
+  },
   {
     key: 'grappleCooldown',
     label: 'Grapple cooldown',
@@ -117,6 +146,10 @@ const CONTROLS: [string, string][] = [
   ['Q', 'Grapple; Q again, Ctrl or fire lets go; Space slingshots'],
   ['E', 'Grab a zipline; Space or Ctrl lets go'],
   ['Z', 'Zipline gun: string a fast line to where you aim'],
+  ['Mouse 1 / Mouse 2', 'Fire / aim down sights'],
+  ['R', 'Reload (faster with rounds left)'],
+  ['1 / 2 / 3', 'Weapon slots / holster'],
+  ['E at the bench', 'Take a weapon at the bench tier'],
   ['F1', 'Dev overlay'],
   ['F2', 'Speed trail'],
   ['F3', 'Record telemetry'],

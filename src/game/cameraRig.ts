@@ -17,6 +17,9 @@ export class CameraRig {
   readonly eye = new Vector3();
   /** Extra roll and FOV requests from abilities (grapple, zipline). */
   abilityRoll = 0;
+  /** Weapon recoil punch added to the view (radians, pitch up and yaw left positive). */
+  punchPitch = 0;
+  punchYaw = 0;
   abilityFovScale = 1;
   /** ADS zoom: 4:3-basis FOV to blend to, and blend factor. */
   zoomFov43 = 0;
@@ -103,7 +106,7 @@ export class CameraRig {
       this.landOffset - fromUnits(6) * this.sprintDrop * 0.5 + Math.abs(Math.sin(this.bobPhase)) * 0.018 * this.bobAmp;
 
     const roll = this.slideRoll + this.sprintTilt + this.abilityRoll + Math.sin(this.bobPhase) * 0.35 * this.bobAmp;
-    this.euler.set(look.pitch + this.landPitch * DEG, look.yaw, -roll * DEG, 'YXZ');
+    this.euler.set(look.pitch + this.punchPitch + this.landPitch * DEG, look.yaw + this.punchYaw, -roll * DEG, 'YXZ');
     cam.quaternion.setFromEuler(this.euler);
     cam.position.copy(this.eye);
 
