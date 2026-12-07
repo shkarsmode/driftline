@@ -39,8 +39,8 @@ const POSES: Record<WeaponId, VmPose> = {
   brute: { hip: [0.17, -0.19, -0.41], rot: [1.5, 3.5, -2], relief: 0.12, kick: [0.03, 2.4] },
   wasp: { hip: [0.16, -0.18, -0.4], rot: [1.5, 4, -3], relief: 0.11, kick: [0.018, 1.4] },
   verdict: { hip: [0.13, -0.14, -0.36], rot: [2, 4, -3], relief: 0.24, kick: [0.04, 9] },
-  warden: { hip: [0.17, -0.2, -0.4], rot: [1.5, 3, -2], relief: 0.07, kick: [0.05, 5] },
-  goliath: { hip: [0.17, -0.2, -0.38], rot: [1.5, 3, -2], relief: 0.07, kick: [0.075, 7] },
+  warden: { hip: [0.17, -0.225, -0.47], rot: [1.5, 3, -2], relief: 0.08, kick: [0.05, 5] },
+  goliath: { hip: [0.18, -0.265, -0.52], rot: [1.5, 3, -2], relief: 0.08, kick: [0.075, 7] },
 };
 
 /** Viewmodel field of view on the 4:3 basis, independent of the world FOV slider. */

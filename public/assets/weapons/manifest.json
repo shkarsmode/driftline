@@ -1,0 +1,784 @@
+{
+  "generator": "tools/blender/weapons/build_all.py (Blender 4.5.17 LTS)",
+  "units": "meters",
+  "axes": "glTF / three.js: +X right, +Y up, -Z forward (muzzle direction)",
+  "origin": "root node at the center of the right-hand grip, at trigger height",
+  "positions": "empty positions and part pivots are relative to the root node",
+  "boundingBox": "axis-aligned size [x, y, z] of the meshes in the same axes",
+  "weapons": [
+    {
+      "id": "pike",
+      "name": "PIKE",
+      "file": "pike.glb",
+      "worldFile": "pike_world.glb",
+      "triangles": {
+        "fp": 22852,
+        "world": 4144
+      },
+      "boundingBox": {
+        "size": [
+          0.0625,
+          0.2986,
+          0.8775
+        ],
+        "min": [
+          -0.03664,
+          -0.15391,
+          -0.588
+        ],
+        "max": [
+          0.0259,
+          0.1447,
+          0.2895
+        ]
+      },
+      "worldBoundingBox": {
+        "size": [
+          0.0616,
+          0.2989,
+          0.8775
+        ]
+      },
+      "empties": {
+        "eject": [
+          0.016,
+          0.0655,
+          -0.029
+        ],
+        "grip_l": [
+          0.0,
+          0.041,
+          -0.3
+        ],
+        "grip_r": [
+          0.0,
+          -0.0375,
+          0.0155
+        ],
+        "mag_well": [
+          0.0,
+          -0.034,
+          -0.137
+        ],
+        "muzzle": [
+          0.0,
+          0.064,
+          -0.588
+        ],
+        "optic_mount": [
+          0.0,
+          0.1015,
+          -0.055
+        ],
+        "sight": [
+          0.0,
+          0.1335,
+          0.121
+        ]
+      },
+      "parts": [
+        {
+          "name": "trigger",
+          "parent": "pike",
+          "pivot": [
+            0.0,
+            0.024,
+            -0.052
+          ]
+        },
+        {
+          "name": "mag",
+          "parent": "pike",
+          "pivot": [
+            0.0,
+            -0.034,
+            -0.137
+          ]
+        },
+        {
+          "name": "bolt",
+          "parent": "pike",
+          "pivot": [
+            0.0,
+            0.0655,
+            -0.029
+          ]
+        }
+      ],
+      "meshes": {
+        "body": 19676,
+        "bolt": 910,
+        "mag": 1852,
+        "trigger": 414
+      },
+      "materials": [
+        "gunmetal",
+        "paint_offwhite",
+        "paint_orange",
+        "polymer_dark",
+        "rubber",
+        "steel_worn"
+      ],
+      "worldMaterials": [
+        "gunmetal",
+        "paint_offwhite",
+        "paint_orange",
+        "polymer_dark",
+        "rubber",
+        "steel_worn"
+      ],
+      "sightCheck": "ok"
+    },
+    {
+      "id": "brute",
+      "name": "BRUTE",
+      "file": "brute.glb",
+      "worldFile": "brute_world.glb",
+      "triangles": {
+        "fp": 16619,
+        "world": 3140
+      },
+      "boundingBox": {
+        "size": [
+          0.0759,
+          0.377,
+          0.99
+        ],
+        "min": [
+          -0.0289,
+          -0.226,
+          -0.7
+        ],
+        "max": [
+          0.047,
+          0.151,
+          0.29
+        ]
+      },
+      "worldBoundingBox": {
+        "size": [
+          0.0748,
+          0.377,
+          0.99
+        ]
+      },
+      "empties": {
+        "eject": [
+          0.021,
+          0.076,
+          -0.064
+        ],
+        "grip_l": [
+          0.0,
+          0.029,
+          -0.33
+        ],
+        "grip_r": [
+          0.0,
+          -0.02912,
+          0.01501
+        ],
+        "mag_well": [
+          0.0,
+          -0.012,
+          -0.142
+        ],
+        "muzzle": [
+          0.0,
+          0.07,
+          -0.7
+        ],
+        "optic_mount": [
+          0.0,
+          0.121,
+          -0.048
+        ],
+        "sight": [
+          0.0,
+          0.145,
+          0.158
+        ]
+      },
+      "parts": [
+        {
+          "name": "trigger",
+          "parent": "brute",
+          "pivot": [
+            0.0,
+            0.026,
+            -0.054
+          ]
+        },
+        {
+          "name": "mag",
+          "parent": "brute",
+          "pivot": [
+            0.0,
+            -0.012,
+            -0.142
+          ]
+        },
+        {
+          "name": "bolt",
+          "parent": "brute",
+          "pivot": [
+            0.0,
+            0.076,
+            -0.064
+          ]
+        }
+      ],
+      "meshes": {
+        "body": 13025,
+        "bolt": 808,
+        "mag": 2372,
+        "trigger": 414
+      },
+      "materials": [
+        "gunmetal",
+        "paint_olive",
+        "paint_redorange",
+        "polymer_dark",
+        "rubber",
+        "steel_worn"
+      ],
+      "worldMaterials": [
+        "gunmetal",
+        "paint_olive",
+        "paint_redorange",
+        "polymer_dark",
+        "rubber",
+        "steel_worn"
+      ],
+      "sightCheck": "ok"
+    },
+    {
+      "id": "wasp",
+      "name": "WASP",
+      "file": "wasp.glb",
+      "worldFile": "wasp_world.glb",
+      "triangles": {
+        "fp": 18974,
+        "world": 3510
+      },
+      "boundingBox": {
+        "size": [
+          0.0504,
+          0.2838,
+          0.6288
+        ],
+        "min": [
+          -0.0268,
+          -0.16306,
+          -0.326
+        ],
+        "max": [
+          0.0236,
+          0.12074,
+          0.30276
+        ]
+      },
+      "worldBoundingBox": {
+        "size": [
+          0.0499,
+          0.2841,
+          0.6288
+        ]
+      },
+      "empties": {
+        "eject": [
+          0.0205,
+          0.0575,
+          -0.0425
+        ],
+        "grip_l": [
+          0.0,
+          -0.0123,
+          -0.20876
+        ],
+        "grip_r": [
+          0.0,
+          -0.02732,
+          0.00631
+        ],
+        "mag_well": [
+          0.0,
+          -0.08232,
+          0.01502
+        ],
+        "muzzle": [
+          0.0,
+          0.052,
+          -0.326
+        ],
+        "optic_mount": [
+          0.0,
+          0.093,
+          0.004
+        ],
+        "sight": [
+          0.0,
+          0.1095,
+          0.121
+        ]
+      },
+      "parts": [
+        {
+          "name": "trigger",
+          "parent": "wasp",
+          "pivot": [
+            0.0,
+            0.012,
+            -0.048
+          ]
+        },
+        {
+          "name": "mag",
+          "parent": "wasp",
+          "pivot": [
+            0.0,
+            -0.08232,
+            0.01502
+          ]
+        },
+        {
+          "name": "bolt",
+          "parent": "wasp",
+          "pivot": [
+            0.0,
+            0.0575,
+            -0.0425
+          ]
+        }
+      ],
+      "meshes": {
+        "body": 16506,
+        "bolt": 660,
+        "mag": 1394,
+        "trigger": 414
+      },
+      "materials": [
+        "gunmetal",
+        "paint_yellow",
+        "polymer_dark",
+        "rubber",
+        "steel_worn"
+      ],
+      "worldMaterials": [
+        "gunmetal",
+        "paint_yellow",
+        "polymer_dark",
+        "rubber",
+        "steel_worn"
+      ],
+      "sightCheck": "ok"
+    },
+    {
+      "id": "verdict",
+      "name": "VERDICT",
+      "file": "verdict.glb",
+      "worldFile": "verdict_world.glb",
+      "triangles": {
+        "fp": 12184,
+        "world": 2859
+      },
+      "boundingBox": {
+        "size": [
+          0.0467,
+          0.1728,
+          0.3271
+        ],
+        "min": [
+          -0.0242,
+          -0.08227,
+          -0.256
+        ],
+        "max": [
+          0.0225,
+          0.0905,
+          0.07105
+        ]
+      },
+      "worldBoundingBox": {
+        "size": [
+          0.0467,
+          0.1728,
+          0.327
+        ]
+      },
+      "empties": {
+        "eject": [
+          0.0,
+          0.0645,
+          -0.0225
+        ],
+        "grip_l": [
+          -0.014,
+          -0.04,
+          -0.012
+        ],
+        "grip_r": [
+          0.0,
+          -0.02429,
+          0.03339
+        ],
+        "mag_well": [
+          0.0,
+          0.0495,
+          -0.0225
+        ],
+        "muzzle": [
+          0.0,
+          0.0645,
+          -0.256
+        ],
+        "optic_mount": [
+          0.0,
+          0.0835,
+          -0.12
+        ],
+        "sight": [
+          0.0,
+          0.0905,
+          0.185
+        ]
+      },
+      "parts": [
+        {
+          "name": "trigger",
+          "parent": "verdict",
+          "pivot": [
+            0.0,
+            0.011,
+            -0.035
+          ]
+        },
+        {
+          "name": "hammer",
+          "parent": "verdict",
+          "pivot": [
+            0.0,
+            0.044,
+            0.0185
+          ]
+        },
+        {
+          "name": "barrel",
+          "parent": "verdict",
+          "pivot": [
+            0.0,
+            0.0165,
+            -0.0805
+          ]
+        },
+        {
+          "name": "cylinder",
+          "parent": "barrel",
+          "pivot": [
+            0.0,
+            0.0495,
+            -0.0225
+          ]
+        },
+        {
+          "name": "ejector",
+          "parent": "cylinder",
+          "pivot": [
+            0.0,
+            0.0495,
+            -0.0225
+          ]
+        }
+      ],
+      "meshes": {
+        "barrel": 4306,
+        "cylinder": 1666,
+        "ejector": 204,
+        "body": 4692,
+        "hammer": 900,
+        "trigger": 416
+      },
+      "materials": [
+        "accent_emissive",
+        "gunmetal",
+        "rubber",
+        "steel_brushed",
+        "steel_worn"
+      ],
+      "worldMaterials": [
+        "accent_emissive",
+        "gunmetal",
+        "rubber",
+        "steel_brushed",
+        "steel_worn"
+      ],
+      "sightCheck": "ok"
+    },
+    {
+      "id": "warden",
+      "name": "WARDEN",
+      "file": "warden.glb",
+      "worldFile": "warden_world.glb",
+      "triangles": {
+        "fp": 23172,
+        "world": 4968
+      },
+      "boundingBox": {
+        "size": [
+          0.0968,
+          0.2312,
+          1.1895
+        ],
+        "min": [
+          -0.032,
+          -0.09509,
+          -0.858
+        ],
+        "max": [
+          0.06481,
+          0.13609,
+          0.3315
+        ]
+      },
+      "worldBoundingBox": {
+        "size": [
+          0.0962,
+          0.2316,
+          1.1895
+        ]
+      },
+      "empties": {
+        "eject": [
+          0.0205,
+          0.074,
+          -0.022
+        ],
+        "grip_l": [
+          0.0,
+          0.028,
+          -0.3
+        ],
+        "grip_r": [
+          0.0,
+          -0.035,
+          0.01266
+        ],
+        "mag_well": [
+          0.0,
+          0.012,
+          -0.104
+        ],
+        "muzzle": [
+          0.0,
+          0.072,
+          -0.858
+        ],
+        "optic_mount": [
+          0.0,
+          0.105,
+          -0.01
+        ],
+        "sight": [
+          0.0,
+          0.125,
+          0.168
+        ]
+      },
+      "parts": [
+        {
+          "name": "trigger",
+          "parent": "warden",
+          "pivot": [
+            0.0,
+            0.012,
+            -0.05
+          ]
+        },
+        {
+          "name": "mag",
+          "parent": "warden",
+          "pivot": [
+            0.0,
+            0.012,
+            -0.104
+          ]
+        },
+        {
+          "name": "bolt",
+          "parent": "warden",
+          "pivot": [
+            0.0,
+            0.072,
+            -0.054
+          ]
+        },
+        {
+          "name": "bolt_handle",
+          "parent": "bolt",
+          "pivot": [
+            0.0215,
+            0.08,
+            0.052
+          ]
+        }
+      ],
+      "meshes": {
+        "body": 20406,
+        "bolt": 948,
+        "bolt_handle": 360,
+        "mag": 1044,
+        "trigger": 414
+      },
+      "materials": [
+        "accent_emissive",
+        "gunmetal",
+        "paint_tan",
+        "polymer_dark",
+        "rubber",
+        "steel_worn"
+      ],
+      "worldMaterials": [
+        "accent_emissive",
+        "gunmetal",
+        "paint_tan",
+        "polymer_dark",
+        "rubber",
+        "steel_worn"
+      ],
+      "sightCheck": "ok"
+    },
+    {
+      "id": "goliath",
+      "name": "GOLIATH",
+      "file": "goliath.glb",
+      "worldFile": "goliath_world.glb",
+      "triangles": {
+        "fp": 22144,
+        "world": 5002
+      },
+      "boundingBox": {
+        "size": [
+          0.1301,
+          0.3209,
+          1.4495
+        ],
+        "min": [
+          -0.049,
+          -0.0989,
+          -1.03
+        ],
+        "max": [
+          0.08108,
+          0.222,
+          0.4195
+        ]
+      },
+      "worldBoundingBox": {
+        "size": [
+          0.1301,
+          0.3209,
+          1.4495
+        ]
+      },
+      "empties": {
+        "eject": [
+          0.032,
+          0.087,
+          -0.07
+        ],
+        "grip_l": [
+          0.0,
+          0.03,
+          -0.42
+        ],
+        "grip_r": [
+          0.0,
+          -0.03358,
+          0.01364
+        ],
+        "mag_well": [
+          0.0,
+          0.014,
+          -0.155
+        ],
+        "muzzle": [
+          0.0,
+          0.085,
+          -1.03
+        ],
+        "optic_mount": [
+          0.0,
+          0.129,
+          -0.055
+        ],
+        "sight": [
+          0.0,
+          0.168,
+          0.2156
+        ]
+      },
+      "parts": [
+        {
+          "name": "trigger",
+          "parent": "goliath",
+          "pivot": [
+            0.0,
+            0.014,
+            -0.052
+          ]
+        },
+        {
+          "name": "mag",
+          "parent": "goliath",
+          "pivot": [
+            0.0,
+            0.014,
+            -0.155
+          ]
+        },
+        {
+          "name": "bolt",
+          "parent": "goliath",
+          "pivot": [
+            0.0,
+            0.085,
+            -0.12
+          ]
+        },
+        {
+          "name": "bolt_handle",
+          "parent": "bolt",
+          "pivot": [
+            0.0,
+            0.085,
+            0.128
+          ]
+        }
+      ],
+      "meshes": {
+        "body": 19052,
+        "bolt": 968,
+        "bolt_handle": 668,
+        "mag": 1040,
+        "trigger": 416
+      },
+      "materials": [
+        "anodized_gold",
+        "glass_dark",
+        "gunmetal",
+        "polymer_dark",
+        "rubber",
+        "steel_worn"
+      ],
+      "worldMaterials": [
+        "anodized_gold",
+        "glass_dark",
+        "gunmetal",
+        "polymer_dark",
+        "rubber",
+        "steel_worn"
+      ],
+      "sightCheck": "ok"
+    }
+  ]
+}
