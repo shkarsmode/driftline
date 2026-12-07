@@ -67,7 +67,13 @@ export class GrappleView {
 
     // Claw: a steel body with three orange-tipped prongs, built along +Z.
     const steel = new MeshStandardMaterial({ color: 0x3b4048, roughness: 0.35, metalness: 0.85 });
-    const accent = new MeshStandardMaterial({ color: 0xff6b2c, roughness: 0.4, metalness: 0.3, emissive: 0xff6b2c, emissiveIntensity: 0.35 });
+    const accent = new MeshStandardMaterial({
+      color: 0xff6b2c,
+      roughness: 0.4,
+      metalness: 0.3,
+      emissive: 0xff6b2c,
+      emissiveIntensity: 0.35,
+    });
     const body = new Mesh(new CylinderGeometry(0.03, 0.04, 0.13, 8), steel);
     body.rotation.x = Math.PI / 2;
     this.claw.add(body);
@@ -90,7 +96,9 @@ export class GrappleView {
     this.claw.traverse((o) => (o.castShadow = true));
     this.root.add(this.claw);
 
-    this.flash = new Sprite(new SpriteMaterial({ map: glowTexture(), blending: AdditiveBlending, depthWrite: false, transparent: true }));
+    this.flash = new Sprite(
+      new SpriteMaterial({ map: glowTexture(), blending: AdditiveBlending, depthWrite: false, transparent: true }),
+    );
     this.flash.visible = false;
     this.root.add(this.flash);
     this.root.visible = false;

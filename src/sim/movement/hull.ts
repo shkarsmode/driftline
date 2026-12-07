@@ -91,7 +91,10 @@ export class Hull {
   overlaps(feet: Vector3, height: number, shrink = 0): boolean {
     this.setCenter(feet, height);
     let found = false;
-    const shape = shrink > 0 ? new RAPIER.RoundCylinder(height / 2 - BORDER - shrink, this.radius - BORDER - shrink, BORDER) : this.shape(height);
+    const shape =
+      shrink > 0
+        ? new RAPIER.RoundCylinder(height / 2 - BORDER - shrink, this.radius - BORDER - shrink, BORDER)
+        : this.shape(height);
     this.phys.world.intersectionsWithShape(
       this.center,
       IDENT,

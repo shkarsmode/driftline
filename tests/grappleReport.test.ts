@@ -64,21 +64,32 @@ class Svg {
   raw(s: string) {
     this.parts.push(s);
   }
-  text(x: number, y: number, s: string, o: { size?: number; fill?: string; anchor?: string; weight?: number; rotate?: boolean } = {}) {
+  text(
+    x: number,
+    y: number,
+    s: string,
+    o: { size?: number; fill?: string; anchor?: string; weight?: number; rotate?: boolean } = {},
+  ) {
     const tr = o.rotate ? ` transform="rotate(-90 ${px(x)} ${px(y)})"` : '';
     this.parts.push(
       `<text x="${px(x)}" y="${px(y)}" font-size="${o.size ?? 11}" fill="${o.fill ?? C.ink2}" text-anchor="${o.anchor ?? 'start'}"${o.weight ? ` font-weight="${o.weight}"` : ''}${tr}>${esc(s)}</text>`,
     );
   }
   line(x1: number, y1: number, x2: number, y2: number, stroke: string, width = 1) {
-    this.parts.push(`<line x1="${px(x1)}" y1="${px(y1)}" x2="${px(x2)}" y2="${px(y2)}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"/>`);
+    this.parts.push(
+      `<line x1="${px(x1)}" y1="${px(y1)}" x2="${px(x2)}" y2="${px(y2)}" stroke="${stroke}" stroke-width="${width}" stroke-linecap="round"/>`,
+    );
   }
   rect(x: number, y: number, w: number, h: number, fill: string, stroke?: string) {
-    this.parts.push(`<rect x="${px(x)}" y="${px(y)}" width="${px(w)}" height="${px(h)}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="1"` : ''}/>`);
+    this.parts.push(
+      `<rect x="${px(x)}" y="${px(y)}" width="${px(w)}" height="${px(h)}" fill="${fill}"${stroke ? ` stroke="${stroke}" stroke-width="1"` : ''}/>`,
+    );
   }
   path(pts: number[][], stroke: string, width = 2) {
     const d = pts.map((p, i) => `${i ? 'L' : 'M'}${px(p[0])} ${px(p[1])}`).join('');
-    this.parts.push(`<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`);
+    this.parts.push(
+      `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${width}" stroke-linejoin="round" stroke-linecap="round"/>`,
+    );
   }
   /** Attach marker: filled dot with a 2 px surface ring. */
   dot(x: number, y: number, fill: string) {
@@ -198,7 +209,11 @@ function sideView(s: Scenario, series: Series[]) {
     svg.rect(X(fa), Y(yb), pr.size[2] * scale, (yb - ya) * scale, C.geo, C.axis);
   }
   svg.line(ml, Y(0), ml + pw, Y(0), C.axis);
-  for (const se of series) svg.path(se.run.samples.map((p) => [X(-p.z), Y(p.y)]), se.color);
+  for (const se of series)
+    svg.path(
+      se.run.samples.map((p) => [X(-p.z), Y(p.y)]),
+      se.color,
+    );
   svg.raw('</g>');
 
   // Fire point (shared), then per-model attach and release markers.
@@ -269,7 +284,11 @@ function speedPlot(s: Scenario, series: Series[]) {
   }
   svg.line(ml, Y(GRAPPLE.rampMax), ml + pw, Y(GRAPPLE.rampMax), C.ink2);
   svg.text(ml + pw, Y(GRAPPLE.rampMax) - 5, 'pull speed cap, 800 u/s', { anchor: 'end' });
-  for (const se of series) svg.path(se.run.samples.map((p) => [X(p.t - se.run.fireT), Y(p.speed)]), se.color);
+  for (const se of series)
+    svg.path(
+      se.run.samples.map((p) => [X(p.t - se.run.fireT), Y(p.speed)]),
+      se.color,
+    );
   for (const se of series) {
     const a = eventOf(se.run, 'attach');
     const r = eventOf(se.run, 'release');
@@ -298,7 +317,16 @@ function speedPlot(s: Scenario, series: Series[]) {
 function csv(run: GrappleRun) {
   const head = 't,x,y,z,speed,hspeed,move_state,hook_state';
   const rows = run.samples.map((p) =>
-    [(p.t - run.fireT).toFixed(4), p.x.toFixed(4), p.y.toFixed(4), p.z.toFixed(4), p.speed.toFixed(4), p.hs.toFixed(4), p.state, p.hook].join(','),
+    [
+      (p.t - run.fireT).toFixed(4),
+      p.x.toFixed(4),
+      p.y.toFixed(4),
+      p.z.toFixed(4),
+      p.speed.toFixed(4),
+      p.hs.toFixed(4),
+      p.state,
+      p.hook,
+    ].join(','),
   );
   return [head, ...rows].join('\n') + '\n';
 }
@@ -309,14 +337,29 @@ function paramTable() {
   const p = GRAPPLE;
   const rows: [string, string][] = [
     ['Hook speed / range', `${ms(p.hookSpeed)} / ${p.maxLength.toFixed(2)} m (${Math.round(p.maxLength / U)} u)`],
-    ['Attach', `keeps ${p.keepHorizontalFrac * 100}% horizontal, ${p.keepVerticalFrac * 100}% vertical; +${Math.round(p.attachImpulse / U)} u/s toward the anchor, +${Math.round(p.attachVerticalBoost / U)} u/s up`],
-    ['Pull', `after ${p.pullDelay} s: ${Math.round(p.accel / U)} u/s² toward the anchor, speed limit ramps ${Math.round(p.rampMin / U)} to ${Math.round(p.rampMax / U)} u/s over ${p.rampTime} s`],
+    [
+      'Attach',
+      `keeps ${p.keepHorizontalFrac * 100}% horizontal, ${p.keepVerticalFrac * 100}% vertical; +${Math.round(p.attachImpulse / U)} u/s toward the anchor, +${Math.round(p.attachVerticalBoost / U)} u/s up`,
+    ],
+    [
+      'Pull',
+      `after ${p.pullDelay} s: ${Math.round(p.accel / U)} u/s² toward the anchor, speed limit ramps ${Math.round(p.rampMin / U)} to ${Math.round(p.rampMax / U)} u/s over ${p.rampTime} s`,
+    ],
     ['Side drag', `${Math.round(p.decel / U)} u/s² on velocity that does not point at the anchor`],
     ['Gravity while pulled', `${p.gravityFracMax * 100}% when pulled level, ${p.gravityFracMin * 100}% when pulled straight up`],
     ['Air control', `${Math.round(p.airAccel / U)} u/s² up to ${Math.round(p.airSpeedMax / U)} u/s`],
-    ['Release', `arrive within ${Math.round(p.detachLengthMin / U)} to ${Math.round(p.detachLengthMax / U)} u (+${Math.round(p.impactVerticalBoost / U)} u/s up); swing past ${p.swingReleaseAngleDeg}°; away faster than ${Math.round(p.awaySpeed / U)} u/s; slower than ${Math.round(p.lowSpeed / U)} u/s for ${p.lowSpeedAirTime}/${p.lowSpeedWallTime}/${p.lowSpeedGroundTime} s (air/wall/ground); ${p.maxDuration} s timeout`],
-    ['Jump release', `+${Math.round(p.jumpVerticalBoost / U)} u/s up, horizontal speed clamped to ${Math.round(p.jumpHorizontalMaxSpeed / U)} u/s`],
-    ['Speed loss on release', `arrive, cancel and away: minus ${Math.round(p.detachSpeedLoss / U)} u/s, never below ${Math.round(p.detachSpeedLossMin / U)} u/s`],
+    [
+      'Release',
+      `arrive within ${Math.round(p.detachLengthMin / U)} to ${Math.round(p.detachLengthMax / U)} u (+${Math.round(p.impactVerticalBoost / U)} u/s up); swing past ${p.swingReleaseAngleDeg}°; away faster than ${Math.round(p.awaySpeed / U)} u/s; slower than ${Math.round(p.lowSpeed / U)} u/s for ${p.lowSpeedAirTime}/${p.lowSpeedWallTime}/${p.lowSpeedGroundTime} s (air/wall/ground); ${p.maxDuration} s timeout`,
+    ],
+    [
+      'Jump release',
+      `+${Math.round(p.jumpVerticalBoost / U)} u/s up, horizontal speed clamped to ${Math.round(p.jumpHorizontalMaxSpeed / U)} u/s`,
+    ],
+    [
+      'Speed loss on release',
+      `arrive, cancel and away: minus ${Math.round(p.detachSpeedLoss / U)} u/s, never below ${Math.round(p.detachSpeedLossMin / U)} u/s`,
+    ],
   ];
   return ['| Parameter | Value |', '| --- | --- |', ...rows.map(([a, b]) => `| ${a} | ${b} |`)].join('\n');
 }
@@ -361,8 +404,8 @@ describe.skipIf(!ON)('grapple trajectory report', () => {
       '# Grapple trajectories',
       '',
       'Generated by `GRAPPLE_REPORT=1 npx vitest run tests/grappleReport.test.ts`. Every scenario runs',
-      'the real mover and grapple code at the game\'s fixed 120 Hz step (gravity 19.05 m/s², the',
-      'reference game\'s 750 u/s²), with the hook fired from eye height. 1 u = 1 inch = 0.0254 m.',
+      "the real mover and grapple code at the game's fixed 120 Hz step (gravity 19.05 m/s², the",
+      "reference game's 750 u/s²), with the hook fired from eye height. 1 u = 1 inch = 0.0254 m.",
       '',
       'Two pull models are compared:',
       '',

@@ -33,7 +33,15 @@ const FIELDS: Field[] = [
       ['toggle', 'Toggle'],
     ],
   },
-  { key: 'viewShake', label: 'Sprint view shake', type: 'range', min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+  {
+    key: 'viewShake',
+    label: 'Sprint view shake',
+    type: 'range',
+    min: 0,
+    max: 1,
+    step: 0.05,
+    fmt: (v) => `${Math.round(v * 100)}%`,
+  },
   { key: 'fovAbilityScaling', label: 'Slide FOV change', type: 'toggle' },
   {
     key: 'grappleModel',
@@ -64,7 +72,15 @@ const FIELDS: Field[] = [
       ['ultra', 'Ultra'],
     ],
   },
-  { key: 'renderScale', label: 'Render scale', type: 'range', min: 0.5, max: 1.5, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
+  {
+    key: 'renderScale',
+    label: 'Render scale',
+    type: 'range',
+    min: 0.5,
+    max: 1.5,
+    step: 0.05,
+    fmt: (v) => `${Math.round(v * 100)}%`,
+  },
   {
     key: 'shadows',
     label: 'Shadows',
@@ -177,7 +193,9 @@ export class LabMenu {
       return `<label class="field"><span>${f.label}</span><input data-key="${f.key}" type="range" min="${f.min}" max="${f.max}" step="${f.step}" value="${n}"><output>${f.fmt ? f.fmt(n) : n}</output></label>`;
     }
     if (f.type === 'select') {
-      const opts = f.options.map(([val, txt]) => `<option value="${val}" ${String(val) === String(v) ? 'selected' : ''}>${txt}</option>`).join('');
+      const opts = f.options
+        .map(([val, txt]) => `<option value="${val}" ${String(val) === String(v) ? 'selected' : ''}>${txt}</option>`)
+        .join('');
       return `<label class="field"><span>${f.label}</span><select data-key="${f.key}">${opts}</select></label>`;
     }
     return `<label class="field"><span>${f.label}</span><input data-key="${f.key}" type="checkbox" ${v ? 'checked' : ''}><i class="sw"></i></label>`;

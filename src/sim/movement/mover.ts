@@ -34,7 +34,18 @@ export interface MoveCmd {
 }
 
 export function emptyCmd(): MoveCmd {
-  return { fwd: 0, side: 0, yaw: 0, pitch: 0, jump: false, jumpHeld: false, crouch: false, crouchPressed: false, sprint: false, use: false };
+  return {
+    fwd: 0,
+    side: 0,
+    yaw: 0,
+    pitch: 0,
+    jump: false,
+    jumpHeld: false,
+    crouch: false,
+    crouchPressed: false,
+    sprint: false,
+    use: false,
+  };
 }
 
 export type MoveEvent =

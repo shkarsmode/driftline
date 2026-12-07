@@ -99,7 +99,8 @@ export class CameraRig {
       this.landPitch += this.landPitchVel * h;
     }
 
-    this.eye.y += this.landOffset - fromUnits(6) * this.sprintDrop * 0.5 + Math.abs(Math.sin(this.bobPhase)) * 0.018 * this.bobAmp;
+    this.eye.y +=
+      this.landOffset - fromUnits(6) * this.sprintDrop * 0.5 + Math.abs(Math.sin(this.bobPhase)) * 0.018 * this.bobAmp;
 
     const roll = this.slideRoll + this.sprintTilt + this.abilityRoll + Math.sin(this.bobPhase) * 0.35 * this.bobAmp;
     this.euler.set(look.pitch + this.landPitch * DEG, look.yaw, -roll * DEG, 'YXZ');

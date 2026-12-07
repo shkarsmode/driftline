@@ -200,7 +200,11 @@ describe('determinism', () => {
         c.yaw = Math.sin(i / 90) * 0.2;
         return c;
       };
-      const loop = new FixedLoop(120, (dt) => m.tick(script(tick++), dt), () => {});
+      const loop = new FixedLoop(
+        120,
+        (dt) => m.tick(script(tick++), dt),
+        () => {},
+      );
       const frames = Math.round(6 * fps);
       for (let f = 0; f < frames; f++) loop.advance(1 / fps);
       // finish on an exact tick count so all runs simulate the same ticks

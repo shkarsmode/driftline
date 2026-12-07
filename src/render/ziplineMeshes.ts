@@ -1,12 +1,4 @@
-import {
-  BoxGeometry,
-  CylinderGeometry,
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  Quaternion,
-  Vector3,
-} from 'three';
+import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Quaternion, Vector3 } from 'three';
 import type { ZiplineDef } from '../levels/types';
 
 const cableMat = new MeshStandardMaterial({ color: 0x1d2228, roughness: 0.45, metalness: 0.85 });

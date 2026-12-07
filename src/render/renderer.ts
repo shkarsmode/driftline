@@ -71,7 +71,13 @@ export class Renderer {
     this.composer.addPass(this.aoPass);
 
     // Bloom only for genuinely bright pixels (sun glints, emissives), not a veil over the frame.
-    this.bloom = new BloomEffect({ intensity: 0.25, luminanceThreshold: 1.0, luminanceSmoothing: 0.3, mipmapBlur: true, radius: 0.55 });
+    this.bloom = new BloomEffect({
+      intensity: 0.25,
+      luminanceThreshold: 1.0,
+      luminanceSmoothing: 0.3,
+      mipmapBlur: true,
+      radius: 0.55,
+    });
     const smaa = new SMAAEffect({ preset: SMAAPreset.HIGH });
     this.tone = new ToneMappingEffect({ mode: ToneMappingMode.AGX });
     const tone = this.tone;

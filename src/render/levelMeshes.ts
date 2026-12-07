@@ -60,7 +60,11 @@ function primGeometry(prim: Prim): BufferGeometry {
     m.compose(new Vector3(...prim.center), q, new Vector3(1, 1, 1));
   } else if (prim.kind === 'wedge') {
     g = wedgeGeometry(prim.size);
-    m.compose(new Vector3(...prim.center), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (prim.rotY ?? 0) * DEG), new Vector3(1, 1, 1));
+    m.compose(
+      new Vector3(...prim.center),
+      new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), (prim.rotY ?? 0) * DEG),
+      new Vector3(1, 1, 1),
+    );
   } else {
     g = new CylinderGeometry(prim.radius, prim.radius, prim.height, prim.segments ?? 24);
     const q = new Quaternion();

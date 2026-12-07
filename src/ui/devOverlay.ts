@@ -112,7 +112,7 @@ export class DevOverlay {
     const back = Math.round(ticksHz * 0.1);
     const prev = tel.history[(tel.historyHead - 1 - back + n * 2) % n];
     const accel = (hs - prev) / 0.1;
-    const heading = (((Math.round(Math.atan2(-m.vel.x, -m.vel.z) * RAD) % 360) + 360) % 360);
+    const heading = ((Math.round(Math.atan2(-m.vel.x, -m.vel.z) * RAD) % 360) + 360) % 360;
     let rel = (Math.atan2(-m.vel.x, -m.vel.z) - look.yaw) * RAD;
     rel = ((((rel + 180) % 360) + 360) % 360) - 180;
     const slope = Math.acos(Math.min(1, m.groundNormal.y)) * RAD;
@@ -154,7 +154,10 @@ export class DevOverlay {
       ${this.status ? `<div class="row status">${this.status}</div>` : ''}`;
 
     this.log.innerHTML = this.events
-      .map((e) => `<div class="${e.s.startsWith('SUPER') || e.s.startsWith('grapple') ? 'hl' : ''}"><span>${(m.t - e.t).toFixed(1)}s</span>${e.s}</div>`)
+      .map(
+        (e) =>
+          `<div class="${e.s.startsWith('SUPER') || e.s.startsWith('grapple') ? 'hl' : ''}"><span>${(m.t - e.t).toFixed(1)}s</span>${e.s}</div>`,
+      )
       .join('');
 
     const k = (label: string, on: boolean) => `<i class="${on ? 'on' : ''}">${label}</i>`;

@@ -46,13 +46,24 @@ export function movementLab(): LevelDef {
   const platformH = 8;
   box([-62, platformH / 2, -16], [44, platformH, 8], 'dark');
   // access ramp from the spawn side (rises toward -z)
-  prims.push({ kind: 'wedge', center: [-62, platformH / 2, -12 + 17.2 / 2 + 0], size: [10, platformH, 17.2], rotY: 180, mat: 'blue' });
+  prims.push({
+    kind: 'wedge',
+    center: [-62, platformH / 2, -12 + 17.2 / 2 + 0],
+    size: [10, platformH, 17.2],
+    rotY: 180,
+    mat: 'blue',
+  });
   const angles = [10, 20, 30, 40, 50];
   angles.forEach((deg, i) => {
     const L = platformH / Math.tan((deg * Math.PI) / 180);
     const x = -46 - i * 8;
     // rises toward +z, high end touching the platform front at z = -20
-    prims.push({ kind: 'wedge', center: [x, platformH / 2, -20 - L / 2], size: [6.5, platformH, L], mat: deg > 45 ? 'orange' : 'blue' });
+    prims.push({
+      kind: 'wedge',
+      center: [x, platformH / 2, -20 - L / 2],
+      size: [6.5, platformH, L],
+      mat: deg > 45 ? 'orange' : 'blue',
+    });
     label(`${deg}°`, [x, platformH + 2, -17], 0.9);
   });
 
@@ -83,7 +94,15 @@ export function movementLab(): LevelDef {
     const s = 0.2 + (i % 4) * 0.12;
     box([36 + (i % 5) * 3.3, s / 2, -52 - Math.floor(i / 5) * 3], [s * 2, s, s * 1.5], 'dark', { rot: [0, i * 23, 0] });
   }
-  prims.push({ kind: 'cylinder', center: [45, 0.25, -60], radius: 0.25, height: 12, rot: [0, 0, 90], mat: 'metal', surface: 'metal' });
+  prims.push({
+    kind: 'cylinder',
+    center: [45, 0.25, -60],
+    radius: 0.25,
+    height: 12,
+    rot: [0, 0, 90],
+    mat: 'metal',
+    surface: 'metal',
+  });
 
   // ---------------------------------------------------------------- gap jumps
   label('GAPS', [55, 5, -70], 1.0);

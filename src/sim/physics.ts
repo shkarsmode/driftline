@@ -59,7 +59,10 @@ export class PhysicsWorld {
     info: DEFAULT_INFO,
   };
 
-  constructor(gravity = -9.81, readonly timestep = 1 / 120) {
+  constructor(
+    gravity = -9.81,
+    readonly timestep = 1 / 120,
+  ) {
     this.world = new RAPIER.World({ x: 0, y: gravity, z: 0 });
     this.world.timestep = timestep;
   }
@@ -90,7 +93,14 @@ export class PhysicsWorld {
   }
 
   /** Heightfield: heights is column-major (nrows+1)*(ncols+1); scale is total size. Centered on `center`. */
-  addHeightfield(nrows: number, ncols: number, heights: Float32Array, scale: Vector3, center: Vector3, info?: Partial<ColliderInfo>) {
+  addHeightfield(
+    nrows: number,
+    ncols: number,
+    heights: Float32Array,
+    scale: Vector3,
+    center: Vector3,
+    info?: Partial<ColliderInfo>,
+  ) {
     const d = RAPIER.ColliderDesc.heightfield(nrows, ncols, heights, { x: scale.x, y: scale.y, z: scale.z }).setTranslation(
       center.x,
       center.y,
@@ -99,7 +109,14 @@ export class PhysicsWorld {
     return this.register(d, info, G_WORLD);
   }
 
-  addCylinder(center: Vector3, halfHeight: number, radius: number, quat?: Quaternion, info?: Partial<ColliderInfo>, member = G_WORLD) {
+  addCylinder(
+    center: Vector3,
+    halfHeight: number,
+    radius: number,
+    quat?: Quaternion,
+    info?: Partial<ColliderInfo>,
+    member = G_WORLD,
+  ) {
     const d = RAPIER.ColliderDesc.cylinder(halfHeight, radius).setTranslation(center.x, center.y, center.z);
     if (quat) d.setRotation({ x: quat.x, y: quat.y, z: quat.z, w: quat.w });
     return this.register(d, info, member);
