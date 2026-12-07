@@ -202,7 +202,7 @@ export class LabMenu {
       <div class="menu-bg"></div>
       <div class="menu-inner">
         <header class="menu-head">
-          <div class="brand"><span class="logo">DRIFTLINE</span><span class="sub">MOVEMENT LAB</span></div>
+          <div class="brand"><span class="logo">DRIFTLINE</span><span class="sub">MOVEMENT LAB</span><a class="menu-link" href="?mode=armory">ARMORY →</a></div>
           <p class="tag">Momentum movement test ground. Every value is measured live in the overlay.</p>
         </header>
         <section class="col stations"><h3>Stations</h3>${st}</section>

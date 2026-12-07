@@ -26,6 +26,7 @@ import { Telemetry } from './telemetry';
 import { PlayerCombat } from './combat';
 import { buildRange } from './targetRange';
 import { sfx } from '../audio/sfx';
+import { type WeaponId, WEAPONS } from '../sim/weapons/defs';
 
 const HZ = 120;
 
@@ -200,7 +201,13 @@ export async function startLab(root: HTMLElement) {
   combat.dummies = rangeBots;
   combat.targets = rangeBots;
   combat.buildRack(new Vector3(-137, 0.9, 113));
-  combat.equipDefault();
+  // ?weapon=brute&tier=2 (the Armory's "try in the range") starts at the range with it in hand.
+  const params = new URLSearchParams(location.search);
+  const askedWeapon = params.get('weapon') as WeaponId | null;
+  const askedTier = Number(params.get('tier'));
+  if (Number.isInteger(askedTier) && askedTier >= 0 && askedTier <= 3 && params.has('tier')) settings.labWeaponTier = askedTier;
+  const startWeapon = askedWeapon && WEAPONS[askedWeapon] ? askedWeapon : null;
+  combat.equipDefault(startWeapon ?? 'pike', startWeapon === 'wasp' ? 'pike' : 'wasp');
 
   const stations = level.stations ?? [{ name: 'Spawn', pos: level.spawn.pos, yaw: level.spawn.yaw }];
   let stationIndex = 0;
@@ -216,7 +223,8 @@ export async function startLab(root: HTMLElement) {
     tel.clearTrail();
     tel.peakSpeed = 0;
   };
-  goStation(0);
+  const rangeStation = stations.findIndex((s) => s.name === 'Firing range');
+  goStation(startWeapon && rangeStation >= 0 ? rangeStation : 0);
 
   const menu = new LabMenu(
     root,

@@ -325,7 +325,7 @@ export const WEAPONS: Record<WeaponId, WeaponDef> = {
   verdict: {
     id: 'verdict',
     name: 'VERDICT',
-    role: 'Heavy revolver. Five big rounds, reward for headshots.',
+    role: 'Heavy revolver. Big rounds that reward headshots.',
     cls: 'pistol',
     ammo: 'heavy',
     mode: 'semi',

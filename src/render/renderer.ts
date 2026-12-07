@@ -106,6 +106,20 @@ export class Renderer {
     this.viewmodel = { scene, camera };
   }
 
+  /** AO scale for scenes far from world scale (the Armory shows half-meter guns up close). */
+  setAo(radius: number, falloff: number, intensity: number) {
+    const c = this.aoPass.configuration;
+    c.aoRadius = radius;
+    c.distanceFalloff = falloff;
+    c.intensity = intensity;
+  }
+
+  /** Bloom strength, 0 to switch it off. */
+  setBloom(intensity: number, threshold = 1.0) {
+    this.bloom.intensity = intensity;
+    this.bloom.luminanceMaterial.threshold = threshold;
+  }
+
   applySettings() {
     const s = settings;
     this.gl.shadowMap.enabled = s.shadows !== 'off';

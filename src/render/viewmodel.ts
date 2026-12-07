@@ -25,7 +25,10 @@ import { type GunParts, loadGun } from './gunAssets';
 interface VmPose {
   hip: [number, number, number];
   rot: [number, number, number];
-  /** Distance from the eye to the sight empty when aiming. */
+  /**
+   * Extra pull-back when aiming, on top of the eye relief the model's `sight` empty already
+   * carries (that empty is the eye point behind the rear sight).
+   */
   relief: number;
   /** Visual kick per shot: back (m), up (deg). */
   kick: [number, number];
@@ -33,9 +36,9 @@ interface VmPose {
 
 const POSES: Record<WeaponId, VmPose> = {
   pike: { hip: [0.17, -0.19, -0.42], rot: [1.5, 3.5, -2], relief: 0.1, kick: [0.022, 1.6] },
-  brute: { hip: [0.17, -0.19, -0.41], rot: [1.5, 3.5, -2], relief: 0.1, kick: [0.03, 2.4] },
+  brute: { hip: [0.17, -0.19, -0.41], rot: [1.5, 3.5, -2], relief: 0.12, kick: [0.03, 2.4] },
   wasp: { hip: [0.16, -0.18, -0.4], rot: [1.5, 4, -3], relief: 0.11, kick: [0.018, 1.4] },
-  verdict: { hip: [0.15, -0.16, -0.42], rot: [2, 5, -4], relief: 0.24, kick: [0.04, 9] },
+  verdict: { hip: [0.13, -0.14, -0.36], rot: [2, 4, -3], relief: 0.24, kick: [0.04, 9] },
   warden: { hip: [0.17, -0.2, -0.4], rot: [1.5, 3, -2], relief: 0.07, kick: [0.05, 5] },
   goliath: { hip: [0.17, -0.2, -0.38], rot: [1.5, 3, -2], relief: 0.07, kick: [0.075, 7] },
 };
