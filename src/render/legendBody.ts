@@ -5,10 +5,12 @@ import {
   type Bone,
   BufferAttribute,
   type BufferGeometry,
+  Color,
   LoopOnce,
   type Material,
   Matrix4,
   type Mesh,
+  MeshStandardMaterial,
   type Object3D,
   Quaternion,
   Skeleton,
@@ -27,7 +29,8 @@ import { clone as cloneRig } from 'three/examples/jsm/utils/SkeletonUtils.js';
  * The file has about 80 part meshes; drawn as they are, twenty soldiers would cost well over a
  * thousand draw calls. At load every part is baked into one skinned mesh per material, each
  * vertex bound with full weight to the node that carried the part, so a body draws in as many
- * calls as it has materials (six for TETHER) and still moves with plain node animation.
+ * calls as it has materials (six for TETHER) and still moves with plain node animation. A
+ * second bake puts every part in one vertex-colored mesh for soldiers far from the camera.
  */
 
 export interface LegendAsset {
@@ -56,7 +59,29 @@ export function loadLegendAsset(id: string): Promise<LegendAsset | null> {
   return p;
 }
 
-/** Bake every part mesh into one skinned mesh per material. Returns the model's height. */
+/** The far body's one material: the part colors ride on the vertices. */
+const FAR_MATERIAL = new MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 });
+FAR_MATERIAL.name = 'legend_far';
+
+const WHITE = new Color(1, 1, 1);
+const GLOW = new Color();
+
+/** A part's color at a distance: its base color, brightened by its glow. */
+function farColor(mat: Material, out = new Color()): Color {
+  const m = mat as MeshStandardMaterial;
+  out.copy(m.color ?? WHITE);
+  if (m.emissive && m.emissiveIntensity > 0)
+    out.add(GLOW.copy(m.emissive).multiplyScalar(Math.min(2, m.emissiveIntensity) * 0.5));
+  out.r = Math.min(1, out.r);
+  out.g = Math.min(1, out.g);
+  out.b = Math.min(1, out.b);
+  return out;
+}
+
+/**
+ * Bake every part mesh into one skinned mesh per material, plus one vertex-colored skinned mesh
+ * of the whole body (`merged_far`, hidden) for drawing it far away. Returns the model's height.
+ */
 function mergeParts(scene: Object3D): number {
   scene.updateMatrixWorld(true);
   const parts: Mesh[] = [];
@@ -66,6 +91,8 @@ function mergeParts(scene: Object3D): number {
   // Each part follows the node that carries it: that node becomes a skeleton bone.
   const carriers: Object3D[] = [];
   const byMaterial = new Map<Material, BufferGeometry[]>();
+  const far: BufferGeometry[] = [];
+  const tint = new Color();
   let top = 0;
   for (const part of parts) {
     const carrier = part;
@@ -88,6 +115,12 @@ function mergeParts(scene: Object3D): number {
     const list = byMaterial.get(mat) ?? [];
     list.push(g);
     byMaterial.set(mat, list);
+    const f = g.clone();
+    farColor(mat, tint);
+    const color = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) tint.toArray(color, i * 3);
+    f.setAttribute('color', new BufferAttribute(color, 3));
+    far.push(f);
   }
   // The carriers stay in the tree as transform nodes; the merged meshes draw instead.
   for (const part of parts) {
@@ -104,6 +137,17 @@ function mergeParts(scene: Object3D): number {
     mesh.name = `merged_${mat.name}`;
     mesh.castShadow = true;
     // Bounds in model space that hold every pose, lying down included.
+    mesh.boundingSphere = new Sphere(new Vector3(0, 0.9, 0), 2.4);
+    scene.add(mesh);
+    mesh.bind(skeleton, new Matrix4());
+  }
+  const indexed = far.every((g) => g.index);
+  const merged = mergeGeometries(indexed ? far : far.map((g) => (g.index ? g.toNonIndexed() : g)), false);
+  if (merged) {
+    const mesh = new SkinnedMesh(merged, FAR_MATERIAL);
+    mesh.name = 'merged_far';
+    mesh.visible = false;
+    mesh.castShadow = true;
     mesh.boundingSphere = new Sphere(new Vector3(0, 0.9, 0), 2.4);
     scene.add(mesh);
     mesh.bind(skeleton, new Matrix4());
@@ -150,15 +194,40 @@ export class LegendBody {
   private current: AnimationAction | null = null;
   private currentName = '';
   private oneShot: AnimationAction | null = null;
+  /** The per-material meshes drawn up close, and the one-mesh body drawn far away. */
+  private readonly nearMeshes: SkinnedMesh[] = [];
+  private farMesh: SkinnedMesh | null = null;
+  private far = false;
 
   constructor(readonly asset: LegendAsset) {
     this.root = cloneRig(asset.scene);
     this.root.rotation.y = Math.PI;
+    // The clone gives every merged mesh a skeleton of its own over the same bones. Sharing the
+    // first one means one bone-matrix pass and one bone-texture upload a frame per body, not
+    // one per material.
+    let skeleton: Skeleton | null = null;
     this.root.traverse((o) => {
       if (o.name) this.bones.set(o.name, o);
+      const mesh = o as SkinnedMesh;
+      if (!mesh.isSkinnedMesh || !mesh.skeleton) return;
+      if (mesh.name === 'merged_far') this.farMesh = mesh;
+      else this.nearMeshes.push(mesh);
+      if (!skeleton) skeleton = mesh.skeleton;
+      else {
+        mesh.skeleton.dispose();
+        mesh.skeleton = skeleton;
+      }
     });
     this.mixer = new AnimationMixer(this.root);
     for (const [name, clip] of asset.clips) this.actions.set(name, this.mixer.clipAction(clip));
+  }
+
+  /** Draw the one-mesh body (one draw call) instead of one mesh per material. */
+  setFar(far: boolean) {
+    if (far === this.far || !this.farMesh) return;
+    this.far = far;
+    this.farMesh.visible = far;
+    for (const m of this.nearMeshes) m.visible = !far;
   }
 
   has(clip: string) {

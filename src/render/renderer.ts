@@ -38,6 +38,8 @@ export class Renderer {
   private viewmodel?: { scene: Scene; camera: PerspectiveCamera };
   width = 1;
   height = 1;
+  /** Frames since the sun's shadow map was last drawn (high to draw it on the next frame). */
+  private shadowAge = 99;
 
   constructor(
     readonly canvas: HTMLCanvasElement,
@@ -133,6 +135,7 @@ export class Renderer {
     this.aoPass.setQualityMode(s.quality === 'ultra' ? 'High' : s.quality === 'high' ? 'Medium' : 'Performance');
     this.aoPass.configuration.halfRes = s.quality !== 'ultra';
     this.bloom.blendMode.opacity.value = s.bloom ? 1 : 0;
+    this.shadowAge = 99;
     this.resize();
   }
 
@@ -172,6 +175,15 @@ export class Renderer {
           vm.scene.background = bg;
         };
       }
+    }
+    // Above 90 FPS the sun's shadow map is redrawn every other frame: in a busy street it is a
+    // sixth of the frame's CPU time, and a shadow one frame late (8 ms at 120 FPS) does not show.
+    // The map and the matrix that samples it are updated together, so the two always match.
+    const shadows = this.gl.shadowMap;
+    shadows.autoUpdate = false;
+    if (dt > 1 / 90 || ++this.shadowAge >= 2) {
+      shadows.needsUpdate = true;
+      this.shadowAge = 0;
     }
     this.composer.render(dt);
   }

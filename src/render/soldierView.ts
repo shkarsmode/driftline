@@ -92,6 +92,8 @@ const GUN_OFFSET = new Vector3(0.12, -0.2, -0.34);
  * not drawn (m). Scopes narrow the view and push it out.
  */
 const GUN_LOD = 110;
+/** Past this distance a legend draws as one vertex-colored mesh: about 30 px tall at 1080p (m). */
+const BODY_LOD = 50;
 const GUN_LOD_TAN = Math.tan((35 * Math.PI) / 180);
 
 export class SoldierView {
@@ -117,6 +119,10 @@ export class SoldierView {
   private dive = 0;
   /** Fades the body out after death. */
   private deadT = 0;
+  /** Drawn as the far body: animated every other frame, hands left to the clip. */
+  private far = false;
+  private skipped = false;
+  private animDt = 0;
   private gunParts: GunParts | null = null;
   /** The legend's own model once it has loaded, its tilt pivot (at the feet) and gun anchor. */
   private legend: LegendBody | null = null;
@@ -212,10 +218,14 @@ export class SoldierView {
     this.root.position.copy(this.pos);
     this.root.rotation.y = s.yaw;
     this.setGun(s.state === 'alive' && s.wc.active >= 0 ? (s.wc.slots[s.wc.active]?.def.id ?? null) : null);
-    // The hands still follow its grips when it is hidden.
-    if (this.gun && cam) {
-      const reach = (GUN_LOD * GUN_LOD_TAN) / Math.tan((cam.fov * Math.PI) / 360);
-      this.gun.visible = this.pos.distanceToSquared(cam.position) < reach * reach;
+    // Level of detail by apparent size: distances are for the default view and grow as the
+    // view zooms in.
+    if (cam) {
+      const zoom = GUN_LOD_TAN / Math.tan((cam.fov * Math.PI) / 360);
+      const d2 = this.pos.distanceToSquared(cam.position);
+      if (this.gun) this.gun.visible = d2 < (GUN_LOD * zoom) ** 2;
+      this.far = d2 > (BODY_LOD * zoom) ** 2;
+      this.legend?.setFar(this.far);
     }
     if (this.legend) return this.poseLegend(this.legend, dt);
 
@@ -305,7 +315,13 @@ export class SoldierView {
     const k = 1 - Math.exp(-10 * dt);
     this.dive += ((sky && !s.skydive.deployed ? 1 : 0) - this.dive) * k;
     const mode = dead ? 'dead' : downed ? 'downed' : sky ? 'skydive' : m.state;
-    L.update(dt, { mode, crouched: m.crouched, speed: m.hSpeed(), vy: m.vel.y });
+    // A far body is a few dozen pixels tall: it animates at half the frame rate.
+    this.animDt += dt;
+    this.skipped = this.far && !this.skipped;
+    if (!this.skipped) {
+      L.update(this.animDt, { mode, crouched: m.crouched, speed: m.hSpeed(), vy: m.vel.y });
+      this.animDt = 0;
+    }
     // Flat and head first in a dive; killed, it falls back onto the ground.
     const fall = dead ? Math.min(1, this.deadT * 2.6) : 0;
     this.legendPivot.rotation.x = -this.dive * 1.25 + fall * fall * 1.45;
@@ -313,7 +329,8 @@ export class SoldierView {
 
     const holding = !!this.gun && !dead && !downed && !sky && m.state !== 'zipline' && m.state !== 'climb';
     this.legendGun.visible = holding;
-    if (!holding || !this.gunParts) return;
+    // Past the gun's own cutoff the hands stay where the clip puts them.
+    if (!holding || !this.gunParts || !this.gun?.visible) return;
     const shR = L.bones.get('upperarm_R');
     const shL = L.bones.get('upperarm_L');
     if (!shR || !shL) return;
