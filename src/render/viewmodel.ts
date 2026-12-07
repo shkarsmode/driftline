@@ -19,6 +19,7 @@ import { verticalFovFrom43 } from '../core/settings';
 import type { Mover } from '../sim/movement/mover';
 import { fireInterval, type WeaponId } from '../sim/weapons/defs';
 import type { WeaponController, WeaponEvent } from '../sim/weapons/weapon';
+import { FpArms } from './fpArms';
 import { type GunParts, loadGun } from './gunAssets';
 
 /** Hip placement of the grip in camera space (meters) and the hip cant (degrees). */
@@ -126,7 +127,11 @@ export class Viewmodel {
   private readonly euler = new Euler(0, 0, 0, 'YXZ');
   private readonly q = new Quaternion();
   private readonly tmp = new Vector3();
+  private arms: FpArms | null = null;
+  private armsId: string | null = null;
   visible = true;
+  /** The grapple is out: the claw has left the arm's launcher. */
+  grappleOut = false;
 
   constructor(environment: Scene['environment']) {
     this.scene.environment = environment;
@@ -184,6 +189,20 @@ export class Viewmodel {
 
   get muzzle(): Object3D | null {
     return this.current?.parts.muzzle ?? null;
+  }
+
+  /** The legend whose first-person arms hold the gun (none until its model has loaded). */
+  setArms(id: string | null) {
+    if (id === this.armsId) return;
+    this.armsId = id;
+    if (this.arms) this.holder.remove(this.arms.root);
+    this.arms = null;
+    if (!id) return;
+    FpArms.load(id).then((arms) => {
+      if (this.armsId !== id || !arms) return;
+      this.arms = arms;
+      this.holder.add(arms.root);
+    });
   }
 
   /** Simulation events for the active weapon. */
@@ -360,6 +379,7 @@ export class Viewmodel {
     root.position.set(px, py, pz);
     this.euler.set(rx + this.swayPitch, ry + this.swayYaw, rz, 'YXZ');
     root.quaternion.setFromEuler(this.euler);
+    this.arms?.update(cur.parts, this.grappleOut);
 
     // Parts.
     if (cur.parts.mag) {
@@ -389,6 +409,17 @@ export class Viewmodel {
   muzzleWorld(mainCam: PerspectiveCamera, out: Vector3): Vector3 | null {
     const mz = this.muzzle;
     if (!mz || !this.current) return null;
+    return this.reproject(mz, mainCam, out);
+  }
+
+  /** World point where the grapple's rope leaves the arm's launcher, when the arms are drawn. */
+  ropeWorld(mainCam: PerspectiveCamera, out: Vector3): Vector3 | null {
+    const mz = this.arms?.muzzle;
+    if (!mz || !this.holder.visible || !this.visible) return null;
+    return this.reproject(mz, mainCam, out);
+  }
+
+  private reproject(mz: Object3D, mainCam: PerspectiveCamera, out: Vector3): Vector3 {
     mz.getWorldPosition(out);
     const view = out.clone().applyMatrix4(this.camera.matrixWorldInverse);
     const depth = Math.max(0.05, -view.z);

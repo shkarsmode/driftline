@@ -1,0 +1,179 @@
+{
+  "name": "trace_fp_arms",
+  "file": "trace_fp_arms.glb",
+  "units": "meters",
+  "objects": {
+    "segments": [
+      "upperarm_L",
+      "forearm_L",
+      "hand_L",
+      "upperarm_R",
+      "forearm_R",
+      "hand_R"
+    ],
+    "emitter_R": "empty, child of forearm_R: apex of the wrist scanner fan on the back of the right forearm, local +Y the scan direction, local +X out of the face of the fan"
+  },
+  "axes": "glTF axes in every segment: origin at the proximal joint (shoulder, elbow, wrist), +Y along the segment toward the next joint, +X the hinge axis. The elbow folds the forearm toward the upper arm +Z. Hands: +Y toward the fingers, +Z thumb side; +X is the back of the right hand and the palm of the left hand (the left side is mirrored). The scanner sits on forearm_R +X.",
+  "lengths": {
+    "upperarm": 0.31,
+    "forearm": 0.32,
+    "hand": 0.19
+  },
+  "hand_R": {
+    "grip_point": [
+      -0.034,
+      0.076,
+      0.0
+    ],
+    "grip_axis": [
+      0.0,
+      0.309,
+      0.9511
+    ],
+    "grip_size": [
+      0.03,
+      0.048
+    ],
+    "trigger_point": [
+      -0.037,
+      0.127,
+      0.027
+    ],
+    "note": "grip_point: middle of the pistol grip inside the fist; grip_axis runs up the grip toward the thumb; trigger_point: index fingertip"
+  },
+  "hand_L": {
+    "support_point": [
+      0.035,
+      0.08,
+      0.0
+    ],
+    "support_axis": [
+      0.0,
+      0.0,
+      1.0
+    ],
+    "support_diameter": 0.034,
+    "note": "support_point: center of a vertical foregrip inside the fist; support_axis runs up the foregrip toward the thumb"
+  },
+  "scanner_R": {
+    "emitter_point": [
+      0.064,
+      0.166,
+      0.0
+    ],
+    "emitter_direction": [
+      0.1392,
+      0.9903,
+      0.0
+    ],
+    "fan_radius": 0.078,
+    "fan_half_angle_deg": 30.0,
+    "note": "in forearm_R space: the fan apex (the emitter_R node) and the direction the pulse leaves it, along the fan"
+  },
+  "default_layout": {
+    "note": "node transforms as exported: camera space, the camera at the origin looking down -Z (+X right, +Y up); both hands on a rifle",
+    "grip_point_camera": [
+      0.17,
+      -0.23,
+      -0.4
+    ],
+    "support_point_camera": [
+      0.15,
+      -0.2,
+      -0.6
+    ],
+    "nodes": {
+      "upperarm_L": {
+        "translation": [
+          -0.18853,
+          -0.23,
+          -0.0021
+        ],
+        "rotation": [
+          -0.720133,
+          0.024094,
+          -0.300564,
+          0.624891
+        ]
+      },
+      "forearm_L": {
+        "translation": [
+          -0.08283,
+          -0.29754,
+          -0.2856
+        ],
+        "rotation": [
+          -0.510557,
+          -0.063158,
+          -0.294839,
+          0.805241
+        ]
+      },
+      "hand_L": {
+        "translation": [
+          0.08975,
+          -0.2,
+          -0.5368
+        ],
+        "rotation": [
+          -0.696364,
+          -0.122788,
+          -0.122788,
+          0.696364
+        ]
+      },
+      "upperarm_R": {
+        "translation": [
+          0.18306,
+          -0.23,
+          0.17117
+        ],
+        "rotation": [
+          -0.893243,
+          -0.129097,
+          0.031408,
+          0.429493
+        ]
+      },
+      "forearm_R": {
+        "translation": [
+          0.24619,
+          -0.4153,
+          -0.0692
+        ],
+        "rotation": [
+          -0.446934,
+          -0.083268,
+          0.103532,
+          0.884645
+        ]
+      },
+      "hand_R": {
+        "translation": [
+          0.21139,
+          -0.23,
+          -0.32776
+        ],
+        "rotation": [
+          -0.706229,
+          0.035224,
+          0.035224,
+          0.706229
+        ]
+      },
+      "emitter_R": {
+        "translation": [
+          0.064,
+          0.166,
+          0.0
+        ],
+        "rotation": [
+          0.0,
+          0.0,
+          -0.069756,
+          0.997564
+        ]
+      }
+    }
+  }
+}
