@@ -18,7 +18,7 @@ import { DEFAULT_MOVE, type MoveParams } from './params';
  * the headless tests run exactly the code the game runs.
  */
 
-export type MoveState = 'ground' | 'slide' | 'air' | 'mantle' | 'climb' | 'zipline' | 'knocked';
+export type MoveState = 'ground' | 'slide' | 'air' | 'mantle' | 'climb' | 'zipline' | 'knocked' | 'skydive';
 
 export interface MoveCmd {
   fwd: number;
@@ -289,7 +289,8 @@ export class Mover {
     const angle = this.wishMag > 0 ? Math.acos(Math.max(-1, Math.min(1, fwd.dot(this.wishDir)))) : Math.PI;
     // Sprint is blocked for the first 70% of the slowdown, scaled by its strength, so a soft
     // landing never blocks sprint longer than a full one (RESEARCH 7.4).
-    const landNoSprint = p.hardLandDuration - this.landStunTime < p.hardLandDuration * p.hardLandNoSprintFrac * this.landStunStrength;
+    const landNoSprint =
+      p.hardLandDuration - this.landStunTime < p.hardLandDuration * p.hardLandNoSprintFrac * this.landStunStrength;
     this.sprinting =
       !this.crouched && cmd.sprint && cmd.fwd > 0 && angle <= p.sprintMaxAngleDeg * DEG && !this.sprintBlocked && !landNoSprint;
     let s = this.crouched ? p.crouchSpeed : this.sprinting ? p.sprintSpeed : p.walkSpeed;
