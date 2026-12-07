@@ -270,7 +270,186 @@ const UI: Record<string, { len: number; recipe: Recipe }> = {
       toneLayer(c, o, { f0: 1875, gain: 0.18, len: 0.3, at: 0.09 });
     },
   },
+  // Footsteps by surface family: a heel thump and a little grit or ring.
+  step_hard: {
+    len: 0.14,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'lowpass', freq: 520, gain: 0.55, len: 0.05 });
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 2400, q: 1.4, gain: 0.22, len: 0.025, at: 0.012 });
+    },
+  },
+  step_soft: {
+    len: 0.16,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'lowpass', freq: 380, gain: 0.5, len: 0.07, attack: 0.006 });
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 1300, q: 0.8, gain: 0.16, len: 0.06, at: 0.01 });
+    },
+  },
+  step_metal: {
+    len: 0.22,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'lowpass', freq: 600, gain: 0.45, len: 0.04 });
+      toneLayer(c, o, { type: 'triangle', f0: 410, gain: 0.12, len: 0.12 });
+      toneLayer(c, o, { f0: 1230, gain: 0.06, len: 0.09 });
+    },
+  },
+  step_wood: {
+    len: 0.16,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 380, q: 1.5, gain: 0.6, len: 0.06 });
+      toneLayer(c, o, { type: 'triangle', f0: 190, f1: 140, gain: 0.18, len: 0.07 });
+    },
+  },
+  land: {
+    len: 0.4,
+    recipe: (c, o, r) => {
+      toneLayer(c, o, { f0: 95, f1: 42, gain: 0.7, len: 0.16 });
+      noiseLayer(c, o, r, { type: 'lowpass', freq: 700, gain: 0.6, len: 0.12 });
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 2200, q: 1, gain: 0.15, len: 0.05, at: 0.02 });
+    },
+  },
+  slide: {
+    len: 0.7,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 1500, q: 0.6, gain: 0.3, len: 0.55, attack: 0.05 });
+      noiseLayer(c, o, r, { type: 'lowpass', freq: 300, gain: 0.25, len: 0.3 });
+    },
+  },
+  mantle: {
+    len: 0.3,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 900, q: 1.2, gain: 0.45, len: 0.06 });
+      noiseLayer(c, o, r, { type: 'lowpass', freq: 1400, gain: 0.25, len: 0.15, at: 0.05, attack: 0.03 });
+    },
+  },
+  whoosh: {
+    len: 0.9,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 700, q: 0.7, gain: 0.5, len: 0.7, attack: 0.25 });
+      noiseLayer(c, o, r, { type: 'highpass', freq: 3000, gain: 0.12, len: 0.5, attack: 0.2 });
+    },
+  },
+  whiz: {
+    len: 0.3,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 2900, q: 4, gain: 0.7, len: 0.09, attack: 0.03 });
+      toneLayer(c, o, { f0: 1500, f1: 900, gain: 0.12, len: 0.12 });
+    },
+  },
+  pickup: {
+    len: 0.4,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 2600, q: 3, gain: 0.35, len: 0.02 });
+      toneLayer(c, o, { f0: 880, gain: 0.16, len: 0.12, at: 0.02 });
+      toneLayer(c, o, { f0: 1320, gain: 0.14, len: 0.18, at: 0.08 });
+    },
+  },
+  ammo: {
+    len: 0.3,
+    recipe: (c, o, r) => {
+      for (const at of [0, 0.045, 0.085, 0.13])
+        noiseLayer(c, o, r, { type: 'bandpass', freq: 3600 + r() * 900, q: 5, gain: 0.32, len: 0.018, at });
+    },
+  },
+  boxOpen: {
+    len: 0.5,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 1900, q: 3, gain: 0.45, len: 0.025 });
+      toneLayer(c, o, { type: 'triangle', f0: 260, f1: 330, gain: 0.15, len: 0.3, at: 0.03 });
+      noiseLayer(c, o, r, { type: 'lowpass', freq: 800, gain: 0.2, len: 0.25, at: 0.05, attack: 0.05 });
+    },
+  },
+  knock: {
+    len: 0.8,
+    recipe: (c, o, r) => {
+      toneLayer(c, o, { f0: 120, f1: 48, gain: 0.85, len: 0.3 });
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 560, q: 1, gain: 0.5, len: 0.1 });
+      toneLayer(c, o, { type: 'triangle', f0: 980, f1: 620, gain: 0.2, len: 0.4, at: 0.04 });
+    },
+  },
+  downed: {
+    len: 1.3,
+    recipe: (c, o, r) => {
+      toneLayer(c, o, { f0: 70, f1: 32, gain: 0.8, len: 0.6 });
+      noiseLayer(c, o, r, { type: 'lowpass', freq: 400, gain: 0.5, len: 0.35 });
+      toneLayer(c, o, { type: 'triangle', f0: 330, f1: 160, gain: 0.18, len: 1.0, at: 0.05 });
+    },
+  },
+  revive: {
+    len: 0.8,
+    recipe: (c, o) => {
+      toneLayer(c, o, { f0: 520, gain: 0.2, len: 0.25 });
+      toneLayer(c, o, { f0: 780, gain: 0.2, len: 0.3, at: 0.12 });
+      toneLayer(c, o, { f0: 1040, gain: 0.18, len: 0.4, at: 0.24 });
+    },
+  },
+  healStart: {
+    len: 0.7,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 3200, q: 1.5, gain: 0.25, len: 0.5, attack: 0.08 });
+      toneLayer(c, o, { f0: 600, f1: 700, gain: 0.06, len: 0.5 });
+    },
+  },
+  healDone: {
+    len: 0.6,
+    recipe: (c, o) => {
+      toneLayer(c, o, { f0: 660, gain: 0.16, len: 0.2 });
+      toneLayer(c, o, { f0: 990, gain: 0.16, len: 0.35, at: 0.09 });
+    },
+  },
+  core: {
+    len: 0.9,
+    recipe: (c, o) => {
+      toneLayer(c, o, { type: 'triangle', f0: 440, gain: 0.2, len: 0.25 });
+      toneLayer(c, o, { type: 'triangle', f0: 660, gain: 0.2, len: 0.25, at: 0.1 });
+      toneLayer(c, o, { type: 'triangle', f0: 880, gain: 0.22, len: 0.5, at: 0.2 });
+    },
+  },
+  ping: {
+    len: 0.35,
+    recipe: (c, o) => {
+      toneLayer(c, o, { f0: 1180, gain: 0.22, len: 0.09 });
+      toneLayer(c, o, { f0: 1580, gain: 0.2, len: 0.16, at: 0.08 });
+    },
+  },
+  pingEnemy: {
+    len: 0.4,
+    recipe: (c, o) => {
+      for (const at of [0, 0.07, 0.14]) toneLayer(c, o, { type: 'square', f0: 1760, gain: 0.08, len: 0.05, at });
+    },
+  },
+  ringAlarm: {
+    len: 1.8,
+    recipe: (c, o) => {
+      toneLayer(c, o, { type: 'sawtooth', f0: 110, f1: 82, gain: 0.25, len: 1.4 });
+      toneLayer(c, o, { f0: 440, f1: 330, gain: 0.12, len: 0.6 });
+      toneLayer(c, o, { f0: 440, f1: 330, gain: 0.12, len: 0.6, at: 0.7 });
+    },
+  },
+  jumpOut: {
+    len: 1.2,
+    recipe: (c, o, r) => {
+      noiseLayer(c, o, r, { type: 'bandpass', freq: 500, q: 0.5, gain: 0.55, len: 1.0, attack: 0.15 });
+      toneLayer(c, o, { f0: 180, f1: 90, gain: 0.2, len: 0.6 });
+    },
+  },
 };
+
+/** Surface family for footsteps. */
+export function stepSound(surface: string): string {
+  if (surface === 'metal') return 'step_metal';
+  if (surface === 'wood') return 'step_wood';
+  if (surface === 'dirt' || surface === 'grass' || surface === 'sand') return 'step_soft';
+  return 'step_hard';
+}
+
+/** A continuous sound whose level (and filter, and position) follows the game. */
+export interface LoopHandle {
+  set(gain: number, o?: { freq?: number; at?: Vector3 }): void;
+  stop(): void;
+}
+
+export type LoopKind = 'wind' | 'engine' | 'ring';
 
 async function render(len: number, recipe: Recipe, seed: number): Promise<AudioBuffer> {
   const ctx = new OfflineAudioContext(2, Math.ceil(len * SR), SR);
@@ -387,6 +566,91 @@ export class Sfx {
 
   shot(id: WeaponId, at?: Vector3) {
     this.play(`shot:${id}`, { gain: at ? 1.4 : 0.85, spread: 0.035, at });
+  }
+
+  /**
+   * A looping bed built live from white noise and oscillators, so it never seams:
+   * wind for skydiving (filter follows speed), the dropship's engines (positional) and the
+   * ring's drone while outside it.
+   */
+  loop(kind: LoopKind): LoopHandle | null {
+    const ctx = this.ctx;
+    if (!ctx) return null;
+    const src = ctx.createBufferSource();
+    src.buffer = noise(ctx, 3, mulberry(kind.length * 977));
+    src.loop = true;
+    const filter = ctx.createBiquadFilter();
+    const out = ctx.createGain();
+    out.gain.value = 0;
+    let panner: PannerNode | null = null;
+    const extra: AudioScheduledSourceNode[] = [];
+    if (kind === 'wind') {
+      filter.type = 'bandpass';
+      filter.frequency.value = 600;
+      filter.Q.value = 0.6;
+      src.connect(filter).connect(out).connect(this.master);
+    } else if (kind === 'engine') {
+      filter.type = 'lowpass';
+      filter.frequency.value = 220;
+      panner = ctx.createPanner();
+      panner.panningModel = 'HRTF';
+      panner.distanceModel = 'inverse';
+      panner.refDistance = 40;
+      panner.rolloffFactor = 0.8;
+      src.connect(filter).connect(out);
+      for (const f of [46, 46.7, 92.5]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = f;
+        const g = ctx.createGain();
+        g.gain.value = f > 90 ? 0.05 : 0.12;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 260;
+        osc.connect(lp).connect(g).connect(out);
+        extra.push(osc);
+      }
+      out.connect(panner).connect(this.master);
+    } else {
+      filter.type = 'bandpass';
+      filter.frequency.value = 140;
+      filter.Q.value = 1.6;
+      src.connect(filter).connect(out);
+      const osc = ctx.createOscillator();
+      osc.frequency.value = 64;
+      const g = ctx.createGain();
+      g.gain.value = 0.25;
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 3.2;
+      const depth = ctx.createGain();
+      depth.gain.value = 0.15;
+      lfo.connect(depth).connect(g.gain);
+      osc.connect(g).connect(out);
+      extra.push(osc, lfo);
+      out.connect(this.master);
+    }
+    src.start();
+    for (const e of extra) e.start();
+    return {
+      set: (gain, o) => {
+        const t = ctx.currentTime;
+        out.gain.setTargetAtTime(gain, t, 0.08);
+        if (o?.freq) filter.frequency.setTargetAtTime(o.freq, t, 0.1);
+        if (o?.at && panner) {
+          panner.positionX.setTargetAtTime(o.at.x, t, 0.05);
+          panner.positionY.setTargetAtTime(o.at.y, t, 0.05);
+          panner.positionZ.setTargetAtTime(o.at.z, t, 0.05);
+        }
+      },
+      stop: () => {
+        out.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+        setTimeout(() => {
+          src.stop();
+          for (const e of extra) e.stop();
+          out.disconnect();
+        }, 600);
+      },
+    };
   }
 }
 
