@@ -52,6 +52,11 @@ Defaults; every key can be rebound in Settings.
 
 Dev keys in the Lab: F1 overlay, F2 speed trail, F3 record telemetry, F4 reset, F9 screenshot.
 
+Play goes fullscreen and locks the keyboard, so crouching (Ctrl) while pressing W, T or N stays in
+the game instead of closing the tab or opening a new one. Esc leaves fullscreen and pauses. To play in
+a window, turn off Settings > Video > Fullscreen in play: there the browser keeps Ctrl+W, so leaving
+the page mid-match asks first, and rebinding crouch away from Ctrl avoids it entirely.
+
 ## Movement
 
 The movement model is a source-style momentum controller running at a fixed 120 Hz, tuned
@@ -71,8 +76,9 @@ state, inputs and timers, and the Lab records runs as telemetry.
 | BASTION | Controller | GUN SHIELD: aiming raises a 50 HP shield | BULWARK DOME: a dome that stops bullets both ways for 12 s | SANCTUM: a field that restores shields and speeds up revives |
 | TRACE | Recon | SPOOR: enemies' footprints from the last 40 s glow | PULSE SCAN: enemies in a 70 m cone show through walls | HUNT: 25 s of speed and sight of every enemy within 60 m |
 
-The grapple is a real physics model: a rope with a pull that ramps up, swinging, release on
-jump, and limits on range, angle and time. [docs/telemetry/grapple](docs/telemetry/grapple)
+The grapple is a real physics model: a rope with a pull that ramps up, swinging, a jump that keeps
+the rope (hook the ground ahead and jump as it bites to launch over it), and limits on range, angle
+and time. [docs/telemetry/grapple](docs/telemetry/grapple)
 has the trajectory report the tests generate.
 
 Bots use every legend's abilities too, from the same situation the HUD shows you.
