@@ -9,13 +9,15 @@ import { movementLab } from '../levels/movementLab';
 import { Environment } from '../render/environment';
 import { buildLevelMeshes } from '../render/levelMeshes';
 import { Renderer } from '../render/renderer';
-import { buildZiplineMeshes } from '../render/ziplineMeshes';
+import { buildZiplineMeshes, ZiplineGunView } from '../render/ziplineMeshes';
 import { GrappleView } from '../render/grappleView';
 import { Grapple, type GrappleEvent } from '../sim/abilities/grapple';
 import { GRAPPLE } from '../sim/abilities/grappleParams';
+import { ZiplineGun, ZIPGUN, type ZiplineGunEvent } from '../sim/abilities/ziplineGun';
+import { Zipline, ZiplineRider, type ZiplineEvent } from '../sim/movement/zipline';
 import { Mover, type MoveCmd } from '../sim/movement/mover';
 import { DEFAULT_MOVE } from '../sim/movement/params';
-import { initPhysics, PhysicsWorld } from '../sim/physics';
+import { G_WORLD, groups, initPhysics, PhysicsWorld } from '../sim/physics';
 import { DevOverlay } from '../ui/devOverlay';
 import { LabMenu } from '../ui/labMenu';
 import { CameraRig } from './cameraRig';
@@ -34,6 +36,28 @@ const HOOK_ICON = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" st
     <circle cx="20" cy="31.6" r="2.4" stroke-width="2.2"/>
   </g>
 </svg>`;
+
+const ZIPGUN_ICON = `<svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M6 31 L34 11" stroke-width="2.2"/>
+  <path d="M6 35 V27 M3.5 35 H8.5" stroke-width="2.4"/>
+  <path d="M34 11 l-6 1.2 l2.4 3.4 Z" fill="currentColor" stroke-width="1.6"/>
+  <path d="M15 26.5 l3 -1 M21 22.2 l3 -1" stroke-width="2.4"/>
+</svg>`;
+
+function fmtZipline(e: ZiplineEvent): string {
+  return e.type === 'mount' ? `zipline on ${e.speed.toFixed(1)} m/s` : `zipline off: ${e.kind}, ${e.speed.toFixed(1)} m/s`;
+}
+
+function fmtZipGun(e: ZiplineGunEvent): string | null {
+  switch (e.type) {
+    case 'placed':
+      return `zipline gun: ${e.line.length.toFixed(1)} m line`;
+    case 'fail':
+      return e.reason === 'tooClose' ? 'zipline gun: too close' : 'zipline gun: no anchor';
+    default:
+      return null;
+  }
+}
 
 function fmtGrapple(e: GrappleEvent): string | null {
   switch (e.type) {
@@ -85,7 +109,8 @@ export async function startLab(root: HTMLElement) {
   const renderer = new Renderer(canvas, scene, camera);
   const env = new Environment(scene, renderer.gl);
   scene.add(buildLevelMeshes(level));
-  scene.add(buildZiplineMeshes(level.ziplines));
+  const levelLines = level.ziplines.map((z) => new Zipline(new Vector3(...z.a), new Vector3(...z.b), !!z.vertical));
+  scene.add(buildZiplineMeshes(levelLines));
 
   const input = new Input(canvas);
   const look = new PlayerInput(input);
@@ -95,6 +120,17 @@ export async function startLab(root: HTMLElement) {
   const tel = new Telemetry(HZ);
   tel.attach(scene);
   tel.setTrail(settings.showTrail);
+
+  // Ziplines and the zipline gun (the lab's ultimate).
+  const rider = new ZiplineRider(mover, [...levelLines]);
+  const zipGun = new ZiplineGun(phys, mover, rider);
+  const zipGunView = new ZiplineGunView();
+  scene.add(zipGunView.root);
+  const DOWN = new Vector3(0, -1, 0);
+  const groundBelow = (x: number, y: number, z: number) => {
+    const hit = phys.raycast(new Vector3(x, y, z), DOWN, 60, groups(0xffff, G_WORLD));
+    return hit ? hit.point.y : y - ZIPGUN.startHeight;
+  };
 
   // Grapple (the lab's tactical ability).
   const grapple = new Grapple(phys, mover, {
@@ -124,6 +160,9 @@ export async function startLab(root: HTMLElement) {
   hud.innerHTML = `<div class="crosshair"><i class="dot"></i><i class="range"></i></div>
     <div class="ability" data-state="ready"><div class="tile"><div class="fill"></div>${HOOK_ICON}<div class="cd"></div></div>
       <div class="key">Q</div><div class="pips"></div><div class="name">GRAPPLE</div></div>
+    <div class="ability ult" data-state="ready"><div class="tile"><div class="fill"></div>${ZIPGUN_ICON}<div class="cd"></div></div>
+      <div class="key">Z</div><div class="name">ZIPLINE GUN</div></div>
+    <div class="prompt"><b>E</b>ZIPLINE</div>
     <div class="speedo"><b>0.0</b><span>M/S</span></div><div class="toast"></div>`;
   root.appendChild(hud);
   const abilityEl = hud.querySelector('.ability') as HTMLElement;
@@ -131,6 +170,10 @@ export async function startLab(root: HTMLElement) {
   const abilityCd = hud.querySelector('.ability .cd') as HTMLElement;
   const abilityPips = hud.querySelector('.ability .pips') as HTMLElement;
   const rangeEl = hud.querySelector('.crosshair .range') as HTMLElement;
+  const ultEl = hud.querySelector('.ability.ult') as HTMLElement;
+  const ultFill = hud.querySelector('.ability.ult .fill') as HTMLElement;
+  const ultCd = hud.querySelector('.ability.ult .cd') as HTMLElement;
+  const promptEl = hud.querySelector('.prompt') as HTMLElement;
   let hudKey = '';
   const speedo = hud.querySelector('.speedo b') as HTMLElement;
   const toastEl = hud.querySelector('.toast') as HTMLElement;
@@ -151,7 +194,10 @@ export async function startLab(root: HTMLElement) {
     const s = stations[stationIndex];
     mover.teleport(new Vector3(...s.pos));
     look.reset(s.yaw, 0);
+    if (rider.riding) rider.exit('blocked');
+    rider.events.length = 0;
     grapple.reset(handFrom(eyePos(tmpEye), tmpHand));
+    zipGun.charges.refill();
     tel.clearTrail();
     tel.peakSpeed = 0;
   };
@@ -193,6 +239,8 @@ export async function startLab(root: HTMLElement) {
     pitch?: number;
     /** Press the tactical (grapple) key on the first tick of the step. */
     tactical?: boolean;
+    /** Press the ultimate (zipline gun) key on the first tick of the step. */
+    ultimate?: boolean;
   }
   const script: { step: ScriptStep; ticks: number; started: boolean }[] = [];
   let scriptDone: (() => void) | null = null;
@@ -241,11 +289,13 @@ export async function startLab(root: HTMLElement) {
   const simTick = (dt: number) => {
     const cmd = look.build(mover, dt);
     let tactical = input.consumePressed('tactical') > 0;
+    let ultimate = input.consumePressed('ultimate') > 0;
     const head = script[0];
     if (head) {
       if (!head.started) {
         head.started = true;
         if (head.step.tactical) tactical = true;
+        if (head.step.ultimate) ultimate = true;
         if (head.step.yaw !== undefined) look.yaw = head.step.yaw * DEG;
         if (head.step.pitch !== undefined) look.pitch = head.step.pitch * DEG;
         cmd.yaw = look.yaw;
@@ -271,8 +321,28 @@ export async function startLab(root: HTMLElement) {
     if (tactical) grapple.activate(eyePos(tmpEye), aimDir(tmpAim));
     if (input.consumePressed('fire') > 0 && grapple.state !== 'idle') grapple.cancel();
     if (cmd.crouchPressed && grapple.attached) grapple.cancel();
+    // Ziplines: the use key grabs one in reach (it drops the grapple); Z fires the zipline gun.
+    if (rider.update(cmd, eyePos(tmpEye), aimDir(tmpAim)) && grapple.state !== 'idle') grapple.cancel();
+    if (ultimate) zipGun.fire(eyePos(tmpEye), aimDir(tmpAim));
+    if (settings.labFastCooldowns) {
+      grapple.charges.tick(dt * 9);
+      zipGun.charges.tick(dt * 9);
+    }
     mover.tick(cmd, dt);
     grapple.tick(dt, handFrom(eyePos(tmpEye), tmpHand));
+    // A hook that bites while riding takes the player off the line.
+    if (grapple.attached && rider.riding) rider.exit('drop');
+    zipGun.tick(dt);
+    for (const e of rider.events) overlay.note(mover.t, fmtZipline(e));
+    rider.events.length = 0;
+    for (const e of zipGun.events) {
+      const s = fmtZipGun(e);
+      if (s) overlay.note(mover.t, s);
+      if (e.type === 'fail') toast(e.reason === 'tooClose' ? 'TOO CLOSE' : 'NO ANCHOR POINT', 1);
+      if (e.type === 'denied') toast('ULTIMATE CHARGING', 0.7);
+      if (e.type === 'placed' || e.type === 'removed') zipGunView.sync(zipGun, groundBelow);
+    }
+    zipGun.events.length = 0;
     for (const e of grapple.events) {
       const s = fmtGrapple(e);
       if (s) overlay.note(mover.t, s);
@@ -290,7 +360,7 @@ export async function startLab(root: HTMLElement) {
 
   const renderFrame = (alpha: number, frameDt: number) => {
     // Rope roll: lean toward the side the rope pulls.
-    const rollTarget = grapple.cameraRoll(look.yaw);
+    const rollTarget = grapple.cameraRoll(look.yaw) + (rider.riding ? rider.roll : 0);
     grappleRoll += (rollTarget - grappleRoll) * (1 - Math.exp(-8 * frameDt));
     rig.abilityRoll = grappleRoll;
     rig.update(mover, look, alpha, frameDt);
@@ -303,6 +373,7 @@ export async function startLab(root: HTMLElement) {
     if (freeCam) handFrom(rig.eye, renderHand);
     else camera.localToWorld(renderHand.set(0.2, -0.33, -0.3));
     grappleView.update(grapple, renderHand, camera.position, alpha, frameDt);
+    zipGunView.update(zipGun, alpha, camera.position);
     env.follow(freeCam ? freeCam.pos : rig.eye);
     tel.setResolution(renderer.width, renderer.height);
     renderer.render(frameDt);
@@ -355,12 +426,22 @@ export async function startLab(root: HTMLElement) {
       inRange = !!hit && hit.ok;
     }
     rangeEl.classList.toggle('on', inRange);
+    // Ultimate tile and the zipline prompt.
+    const uc = zipGun.charges;
+    ultEl.dataset.state = zipGun.state !== 'idle' ? 'active' : uc.ready ? 'ready' : 'cooldown';
+    ultFill.style.setProperty('--p', (uc.count > 0 ? 1 : uc.progress).toFixed(3));
+    ultCd.textContent = uc.count > 0 ? '' : `${Math.floor(uc.progress * 100)}%`;
+    promptEl.classList.toggle('on', !rider.riding && rider.canMount() && !freeCam && !!rider.findUsable(eyePos(tmpEye)));
     const t = grapple.attachedFor();
     overlay.extra = `<div class="row"><span>GRAPPLE</span><b class="${grapple.attached ? 'ok' : ''}">${grapple.state.toUpperCase()}</b>${
       grapple.attached
         ? `<span>ROPE</span><b>${grapple.distance.toFixed(1)}</b><em>m</em><span>T</span><b>${t.toFixed(2)}</b><em>s</em>`
         : `<span>CHARGES</span><b>${ch.count}/${ch.max}</b>${ch.count < ch.max && ch.pending < 1000 ? `<em>${ch.pending.toFixed(1)} s</em>` : ''}`
-    }<span>MODEL</span><b>${grapple.p.model.toUpperCase()}</b></div>`;
+    }<span>MODEL</span><b>${grapple.p.model.toUpperCase()}</b></div>${
+      rider.riding && rider.line
+        ? `<div class="row"><span>ZIPLINE</span><b class="ok">${(rider.s * rider.line.length).toFixed(1)}/${rider.line.length.toFixed(0)}</b><em>m</em><span>RIDE</span><b>${rider.speed.toFixed(2)}</b><em>m/s</em></div>`
+        : ''
+    }`;
   }
 
   loop.beforeTicks = () => look.look();
@@ -373,6 +454,8 @@ export async function startLab(root: HTMLElement) {
   (window as any).__driftline = {
     mover,
     grapple,
+    rider,
+    zipGun,
     look,
     tel,
     renderer,
@@ -385,6 +468,7 @@ export async function startLab(root: HTMLElement) {
       look.pitch = pitchDeg * DEG;
     },
     teleport(x: number, y: number, z: number, yawDeg = 0, pitchDeg = 0) {
+      if (rider.riding) rider.exit('blocked');
       mover.teleport(new Vector3(x, y, z));
       look.reset(yawDeg * DEG, pitchDeg * DEG);
     },

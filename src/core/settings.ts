@@ -28,6 +28,8 @@ export interface Settings {
   grappleModel: 'pull' | 'rope';
   /** Lab: two 20 s charges, or one charge with a cooldown scaled by distance travelled. */
   grappleCooldown: 'charges' | 'distance';
+  /** Lab: abilities recharge ten times faster. */
+  labFastCooldowns: boolean;
   bindings: Record<string, string[]>;
 }
 
@@ -85,6 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showTrail: false,
   grappleModel: 'pull',
   grappleCooldown: 'charges',
+  labFastCooldowns: true,
   bindings: DEFAULT_BINDINGS,
 };
 

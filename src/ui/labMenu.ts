@@ -52,6 +52,7 @@ const FIELDS: Field[] = [
       ['rope', 'Rope (prototype)'],
     ],
   },
+  { key: 'labFastCooldowns', label: 'Fast ability recharge (lab)', type: 'toggle' },
   {
     key: 'grappleCooldown',
     label: 'Grapple cooldown',
@@ -114,6 +115,8 @@ const CONTROLS: [string, string][] = [
   ['Ctrl / C', 'Crouch, slide when sprinting'],
   ['Space then Ctrl', 'Superglide at the top of a mantle'],
   ['Q', 'Grapple; Q again, Ctrl or fire lets go; Space slingshots'],
+  ['E', 'Grab a zipline; Space or Ctrl lets go'],
+  ['Z', 'Zipline gun: string a fast line to where you aim'],
   ['F1', 'Dev overlay'],
   ['F2', 'Speed trail'],
   ['F3', 'Record telemetry'],

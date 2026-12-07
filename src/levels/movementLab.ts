@@ -137,7 +137,7 @@ export function movementLab(): LevelDef {
   ziplines.push({ a: [-22, 20.4, 64.5], b: [16, 28.4, 81] });
   ziplines.push({ a: [-4, 16.4, 106.5], b: [32, 12.4, 115.5] });
   ziplines.push({ a: [-36.6, 0.2, 118], b: [-36.6, 29.6, 118], vertical: true });
-  ziplines.push({ a: [6, 1.2, 20], b: [-22, 20.4, 63.5] });
+  ziplines.push({ a: [6, 2.9, 20], b: [-22, 20.4, 63.5] });
 
   return {
     name: 'movement-lab',
