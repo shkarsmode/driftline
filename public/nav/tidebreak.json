@@ -1,0 +1,42 @@
+{
+  "map": "TIDEBREAK",
+  "seed": 7,
+  "geometryHash": "e12a169c2a497410",
+  "geometry": {
+    "vertices": 109096,
+    "triangles": 141124
+  },
+  "params": {
+    "agentRadius": 0.41,
+    "agentHeight": 1.83,
+    "agentClimb": 0.56,
+    "agentMaxSlope": 45.6,
+    "waterY": -0.4,
+    "cellSize": 0.1025,
+    "cellHeight": 0.18667,
+    "gapClose": 0.1,
+    "gapCloseMinWidth": 0.82,
+    "walkableRadiusVx": 4,
+    "walkableHeightVx": 10,
+    "walkableClimbVx": 3,
+    "tileSizeVx": 256,
+    "borderSizeVx": 7,
+    "maxEdgeLenVx": 117,
+    "maxSimplificationError": 1.3,
+    "minRegionArea": 64,
+    "mergeRegionArea": 400,
+    "maxVertsPerPoly": 6,
+    "detailSampleDist": 3,
+    "detailSampleMaxError": 0.37
+  },
+  "tiles": 756,
+  "polygons": {
+    "total": 12873,
+    "walk": 10866,
+    "island": 2007
+  },
+  "walkArea": 449464,
+  "bytes": 2225916,
+  "bakeSeconds": 28.5,
+  "recastNavigation": "0.44.0"
+}

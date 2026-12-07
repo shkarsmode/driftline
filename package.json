@@ -10,7 +10,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bake:nav": "node --enable-source-maps tools/nav/run-ts.mjs tools/nav/bake.ts"
   },
   "license": "MIT",
   "dependencies": {
@@ -19,6 +20,7 @@
     "@fontsource/barlow-condensed": "^5.3.1",
     "n8ao": "^2.1.1",
     "postprocessing": "^6.39.6",
+    "recast-navigation": "^0.44.0",
     "three": "^0.187.0"
   },
   "devDependencies": {
