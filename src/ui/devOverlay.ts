@@ -8,6 +8,7 @@ const GRAPH_REFS: [number, string, string][] = [
   [toMs(173.5), 'walk', '#60a5fa'],
   [toMs(299), 'sprint', '#4ade80'],
   [toMs(400), 'slide cap', '#facc15'],
+  [toMs(800), 'grapple cap', '#ff6b2c'],
 ];
 
 function toMs(u: number) {
@@ -57,6 +58,8 @@ export class DevOverlay {
   private readonly events: { t: number; s: string }[] = [];
   visible = true;
   status = '';
+  /** Extra rows (HTML) supplied by the game layer, e.g. ability state. */
+  extra = '';
 
   constructor(parent: HTMLElement) {
     this.root = document.createElement('div');
@@ -85,11 +88,14 @@ export class DevOverlay {
   onTick(m: Mover) {
     for (const e of m.events) {
       const s = fmtEvent(e);
-      if (s) {
-        this.events.unshift({ t: m.t, s });
-        if (this.events.length > 7) this.events.pop();
-      }
+      if (s) this.note(m.t, s);
     }
+  }
+
+  /** Add a line to the event log (abilities and other game events). */
+  note(t: number, s: string) {
+    this.events.unshift({ t, s });
+    if (this.events.length > 7) this.events.pop();
   }
 
   frame(frameDt: number, m: Mover, tel: Telemetry, look: PlayerInput, input: Input, ticksHz: number) {
@@ -144,10 +150,11 @@ export class DevOverlay {
       <div class="row"><span>SLIDE BOOST</span><b class="${boost > 0 ? 'warn' : 'ok'}">${boost > 0 ? boost.toFixed(1) + ' s' : 'READY'}</b><span>PEAK</span><b>${tel.peakSpeed.toFixed(2)}</b><em>m/s</em></div>
       <div class="row"><span>POS</span><b class="small">${m.pos.x.toFixed(1)} ${m.pos.y.toFixed(1)} ${m.pos.z.toFixed(1)}</b><span>YAW</span><b>${(look.yaw * RAD).toFixed(0)}</b><span>PITCH</span><b>${(look.pitch * RAD).toFixed(0)}</b></div>
       <div class="row"><span>FPS</span><b>${avg ? (1 / avg).toFixed(0) : '-'}</b><span>1% LOW</span><b>${low1 ? (1 / low1).toFixed(0) : '-'}</b><span>FRAME</span><b>${(avg * 1000).toFixed(2)}</b><em>ms</em><span>SIM</span><b>${ticksHz}</b><em>Hz</em></div>
+      ${this.extra}
       ${this.status ? `<div class="row status">${this.status}</div>` : ''}`;
 
     this.log.innerHTML = this.events
-      .map((e) => `<div class="${e.s.startsWith('SUPER') ? 'hl' : ''}"><span>${(m.t - e.t).toFixed(1)}s</span>${e.s}</div>`)
+      .map((e) => `<div class="${e.s.startsWith('SUPER') || e.s.startsWith('grapple') ? 'hl' : ''}"><span>${(m.t - e.t).toFixed(1)}s</span>${e.s}</div>`)
       .join('');
 
     const k = (label: string, on: boolean) => `<i class="${on ? 'on' : ''}">${label}</i>`;
@@ -165,12 +172,16 @@ export class DevOverlay {
     const c = this.g;
     const w = this.graph.width;
     const h = this.graph.height;
-    const max = 16;
+    // Scale up when the last 6 s went past 16 m/s (grapple pulls reach 20 m/s).
+    let peak = 0;
+    for (const v of tel.history) if (v > peak) peak = v;
+    const max = peak > 15.5 ? 24 : 16;
     c.clearRect(0, 0, w, h);
     c.fillStyle = 'rgba(8,12,18,0.55)';
     c.fillRect(0, 0, w, h);
     c.font = '600 10px "Barlow Condensed", sans-serif';
     for (const [v, name, col] of GRAPH_REFS) {
+      if (v > max) continue;
       const y = h - (v / max) * h;
       c.strokeStyle = col;
       c.globalAlpha = 0.45;
@@ -182,8 +193,10 @@ export class DevOverlay {
       c.setLineDash([]);
       c.globalAlpha = 0.8;
       c.fillStyle = col;
-      c.fillText(name, w - 44, y - 2);
+      c.textAlign = 'right';
+      c.fillText(name, w - 4, y - 2);
     }
+    c.textAlign = 'left';
     c.globalAlpha = 1;
     const n = tel.history.length;
     // vertical speed (thin)

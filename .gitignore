@@ -5,3 +5,5 @@ dist/
 tools/blender/__pycache__/
 tools/**/.venv/
 *.blend1
+
+.tools/

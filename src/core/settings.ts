@@ -24,6 +24,10 @@ export interface Settings {
   fpsCap: number;
   showDevOverlay: boolean;
   showTrail: boolean;
+  /** Lab: which grapple pull model runs ('pull' is the shipped one). */
+  grappleModel: 'pull' | 'rope';
+  /** Lab: two 20 s charges, or one charge with a cooldown scaled by distance travelled. */
+  grappleCooldown: 'charges' | 'distance';
   bindings: Record<string, string[]>;
 }
 
@@ -79,6 +83,8 @@ export const DEFAULT_SETTINGS: Settings = {
   fpsCap: 0,
   showDevOverlay: true,
   showTrail: false,
+  grappleModel: 'pull',
+  grappleCooldown: 'charges',
   bindings: DEFAULT_BINDINGS,
 };
 

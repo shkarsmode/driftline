@@ -118,6 +118,13 @@ export class Mover {
   hooks: MoveHook[] = [];
   control: ExternalControl | null = null;
   frictionScale = 1;
+  /** Touched a steep surface (wall) during this tick's move, and its normal. */
+  wallContact = false;
+  readonly wallNormal = new Vector3();
+  /** Set by abilities for one tick to forbid starting a wall climb. */
+  climbBlocked = false;
+  /** Set by abilities for one tick to forbid starting a mantle (a grapple pull pops over ledges itself). */
+  mantleBlocked = false;
   private prevKeys = 0;
   private stepAccum = 0;
   private mantleRun: MantleRun | null = null;
@@ -192,6 +199,9 @@ export class Mover {
     this.tickIndex++;
     this.gravityScale = 1;
     this.frictionScale = 1;
+    this.wallContact = false;
+    this.climbBlocked = false;
+    this.mantleBlocked = false;
     if (this.landStunTime > 0) this.landStunTime = Math.max(0, this.landStunTime - dt);
 
     if (this.control) {
@@ -631,6 +641,10 @@ export class Mover {
         continue;
       }
       blocked = true;
+      if (Math.abs(n.y) < p.minWalkNormal) {
+        this.wallContact = true;
+        this.wallNormal.copy(n);
+      }
       const pn = this.v2.copy(n);
       if (grounded && pn.y < p.minWalkNormal) {
         pn.y = 0;
@@ -738,7 +752,7 @@ export class Mover {
 
   private tryWallActions(cmd: MoveCmd) {
     const p = this.p;
-    if (cmd.fwd <= 0) return;
+    if (cmd.fwd <= 0 || this.mantleBlocked) return;
     if (this.t - this.lastMantleAt < p.mantleCooldown) return;
     const fwd = yawForward(cmd.yaw, this.mantleFwd);
     if (!this.hull.cast(this.pos, this.height(), fwd, 0.15, this.hit)) return;
@@ -750,7 +764,7 @@ export class Mover {
     const wallDist = this.hit.distance;
     const wallN = this.v2.copy(nh);
     if (this.tryMantle(wallN, wallDist)) return;
-    if (!this.climbUsed && this.vel.y > -3.0) this.startClimb(wallN);
+    if (!this.climbUsed && !this.climbBlocked && this.vel.y > -3.0) this.startClimb(wallN);
   }
 
   /** Look for a ledge beyond a wall whose horizontal normal is `wallN`. */

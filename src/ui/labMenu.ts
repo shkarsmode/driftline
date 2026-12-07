@@ -36,6 +36,24 @@ const FIELDS: Field[] = [
   { key: 'viewShake', label: 'Sprint view shake', type: 'range', min: 0, max: 1, step: 0.05, fmt: (v) => `${Math.round(v * 100)}%` },
   { key: 'fovAbilityScaling', label: 'Slide FOV change', type: 'toggle' },
   {
+    key: 'grappleModel',
+    label: 'Grapple model',
+    type: 'select',
+    options: [
+      ['pull', 'Pull (datamined)'],
+      ['rope', 'Rope (prototype)'],
+    ],
+  },
+  {
+    key: 'grappleCooldown',
+    label: 'Grapple cooldown',
+    type: 'select',
+    options: [
+      ['charges', '2 charges, 20 s'],
+      ['distance', 'By distance, 10 to 30 s'],
+    ],
+  },
+  {
     key: 'quality',
     label: 'Quality preset',
     type: 'select',
@@ -79,6 +97,7 @@ const CONTROLS: [string, string][] = [
   ['Space', 'Jump, wall climb, wall kick'],
   ['Ctrl / C', 'Crouch, slide when sprinting'],
   ['Space then Ctrl', 'Superglide at the top of a mantle'],
+  ['Q', 'Grapple; Q again, Ctrl or fire lets go; Space slingshots'],
   ['F1', 'Dev overlay'],
   ['F2', 'Speed trail'],
   ['F3', 'Record telemetry'],
